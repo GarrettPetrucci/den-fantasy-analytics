@@ -1,20 +1,18 @@
 # Den Fantasy Analytics
 
-Den Fantasy Analytics is a data engineering project that turns weekly football source feeds into traceable fantasy scores, player usage metrics, defensive matchup summaries, and interactive reports.
+Den Fantasy helps fantasy football managers compare weekly rankings, understand player usage and matchups, and see how injuries affect lineup choices. It began as a Python script for finding the best full-PPR lineup from a completed week and grew into a privately maintained platform with **11 data and reporting operations**.
 
-The **public repository** runs an offline demo with 16 fictional athletes across three weeks. It includes selected transformation, identity, validation, and publishing modules. The **privately maintained platform** runs the full ingestion pipelines, schedules them with Apache Airflow, and uses PostgreSQL 16 for Airflow metadata.
+The **public portfolio** runs an offline demo with 16 fictional athletes across three weeks. It includes selected Python transformation, identity, quality, and publication code. The **private platform** runs live-source ETL and orchestrates Windows Python workers through Apache Airflow in WSL, with PostgreSQL 16 storing scheduler metadata.
 
-## Data engineering work
+## Engineering highlights
 
-| Area | Implementation and verification |
-| --- | --- |
-| **Orchestration and scheduling** | Apache Airflow DAGs use dependency sensors, bounded readiness windows, and a shared writer pool. Airflow runs in WSL with PostgreSQL 16 for task, run, and schedule metadata. An isolated fixture verified Airflow-to-Windows worker execution on PostgreSQL, and migration readback verified the DAG inventory, seasonal schedule, and writer pool. |
-| **ETL and data quality** | The platform archives source feeds, normalizes weekly and play-by-play data, reconciles player and team counts, and publishes scoring, usage, and defensive matchup outputs. Completeness checks validate game coverage and final scores. Downstream tasks verify source hashes and consume the exact upstream generation for the requested period. |
-| **Automated identity resolution** | Permanent player UUIDs link verified provider IDs across datasets. The resolver checks identifier namespace, time scope, and evidence, and quarantines conflicting bindings for review. Public synthetic tests cover identity and archive contracts. |
-| **Idempotency and recovery** | In the private platform, reruns can authenticate and reuse an exact committed result. Writer locks and expected-pointer checks guard promotion, and journals support recovery of selected interrupted workflows. The public chart publisher has a tested rollback path for a failed current-directory swap. |
-| **Automated testing** | The public snapshot passes 145 synthetic tests covering scoring, identity, validation, aggregation, and publication. Browser verification covers the offline report and charts. |
+- **Orchestration and ETL.** A supervised Airflow run verified seven nflverse feeds and published 430 scoring records, 375 player-game usage rows, and 112 weekly defense-position rows. The shared usage and defense generation pinned the exact scoring output and verified both products before completing.
+- **Identity and data quality.** Permanent player UUIDs link verified provider IDs. The platform checks game coverage, final scores, source freshness, and identity scope. It preserves observed zeros, flags missing inputs, and withholds conflicting assignments.
+- **Publication and recovery.** The platform stages immutable generations, checks the expected current pointer, and verifies output hashes. Exact committed results can be reused on rerun. The public demo includes a tested rollback for a failed publication swap.
 
-The private deployment has verified setup and supervised integration checks. First unattended production readbacks were still pending for armed workflows at the documented checkpoint. See the [architecture notes](docs/ARCHITECTURE.md) for the workflow boundaries.
+Read the [platform architecture and operation map](docs/ARCHITECTURE.md), [engineering case studies](docs/ENGINEERING_DECISIONS.md), or [AI and analytics evaluation](docs/AI_AND_ANALYTICS.md).
+
+On December 7, 2026, four DAGs covering six operations were unpaused. Earlier supervised acceptance is documented separately. The live PostgreSQL metadata check showed zero scheduled runs for this deployment at that point.
 
 ## Offline demo
 
@@ -40,32 +38,13 @@ On macOS or Linux, the equivalent interpreter commands are `python3.11 -m venv .
 
 Open the file printed by the build in your browser. The build creates a local versioned package under `weekly_fantasy_charts/build/demo/` with HTML, chart data, and a SHA-256 manifest. The report links to both charts and the current manifest.
 
-## Architecture and workflows
+## Explore the code
 
-```mermaid
-flowchart LR
-    A[Synthetic box scores] --> B[Decimal PPR ledger]
-    P[Synthetic projections] --> C[Matched player weeks]
-    B --> C
-    B --> R[Weekly report]
-    D[Synthetic plays] --> E[Credited targets and field-position splits]
-    E --> R
-    C --> F[Position summaries and SVG scenes]
-    F --> G[Interactive chart pages and JSON]
-    R --> H[Staged local publication]
-    G --> H
-    H --> I[Versioned package and verified current copy]
-```
-
-The demo uses Python 3.11, `Decimal`, Pillow, vanilla JavaScript, HTML/CSS, SVG, and `unittest`.
-
-| Source | What to review |
+| Area | What to read |
 | --- | --- |
-| [Scoring](data_pipelines/weekly_performance/scoring.py) | Exact component ledgers for offense, kicking and defense/special teams. Missing or invalid inputs raise a validation hold. |
-| [Player usage](data_pipelines/player_usage/calculations.py) and [defense vs. position](data_pipelines/defense_vs_position/calculations.py) | Credited targets and carries, red-zone and inside-10 splits, game attribution, and defensive window rates calculated from summed numerators and denominators. |
-| [Player profiles](player_profiles/identity.py) and [registry](player_profiles/registry.py) | Stable identities, provider namespaces, hash-checked evidence, field-level provenance, and registry reconciliation. |
-| [Chart layout](weekly_fantasy_charts/fantasy_charts/layout.py) and [browser interactions](weekly_fantasy_charts/fantasy_charts/web/chart.js) | Deterministic label placement, obstacle-aware connector routing, and keyboard-accessible player details. |
-| [Chart publication](weekly_fantasy_charts/fantasy_charts/publication.py) | Staging, writer exclusion, a file-hash manifest, versioned output, and restoration after handled swap failures. |
+| Weekly metrics | [Exact-decimal PPR scoring](data_pipelines/weekly_performance/scoring.py), [player usage](data_pipelines/player_usage/calculations.py), and [defense vs. position](data_pipelines/defense_vs_position/calculations.py) |
+| Identity | [Namespaced ID lookup](player_profiles/id_map.py), [identity contracts](player_profiles/identity.py), and [registry reconciliation](player_profiles/registry.py) |
+| Output | [Synthetic demo entry point](demo/build.py), [chart layout](weekly_fantasy_charts/fantasy_charts/layout.py), and [versioned publisher](weekly_fantasy_charts/fantasy_charts/publication.py) |
 
 ## Testing and validation
 
@@ -76,19 +55,9 @@ The demo uses Python 3.11, `Decimal`, Pillow, vanilla JavaScript, HTML/CSS, SVG,
 
 The snapshot passed **145 tests** with synthetic inputs. They cover identity contracts, archive verification, registry and export behavior, scoring validation, game matching, target credit, defensive aggregation, manifest integrity, and publication rollback. Browser checks covered both chart positions, search, player count, keyboard details, zoom and reset, and narrow-screen scrolling.
 
-## Development status
+## Related projects and roadmap
 
-| Status | Scope |
-| --- | --- |
-| **Implemented and verified in this snapshot** | Offline weekly report and WR/TE charts, component scoring, selected usage calculations, synthetic defensive aggregation, identity and archive contracts, and local package publication. |
-| **Implemented in the private platform** | Airflow scheduling, PostgreSQL metadata, source ingestion, completed-week scoring, player identity publication, coordinated usage and defense publication, rankings, and injury reporting. |
-| **Experimental or pending acceptance** | Local-model-assisted injury research, broader injury publication, forward chart runs with qualified inputs, and outstanding unattended production readbacks. |
-
-The earlier consensus-ranking dashboard is a separate project artifact. [Weekly PPR Consensus Rankings](https://github.com/GarrettPetrucci/weekly-ppr-consensus-rankings)
-
-## Roadmap
-
-Planned work includes more position and opportunity views, validated injury and eligibility joins across reporting phases, and a start/sit prototype built on those inputs.
+The earlier [consensus rankings dashboard](https://github.com/GarrettPetrucci/weekly-ppr-consensus-rankings) and historical [Mini HQ orchestrator](https://github.com/GarrettPetrucci/mini-hq-python-orchestrator) have their own repositories. Planned work includes broader opportunity and matchup views and a start/sit prototype based on validated inputs.
 
 ## Data and licensing
 
