@@ -92,7 +92,7 @@ Windows Task Scheduler starts and watches the WSL supervisor. The supervisor coo
 
 ## Runnable portfolio boundary
 
-The [public demo](../README.md#offline-demo) scores synthetic receiving lines, compares matched appearances with synthetic projections, calculates target shares, renders interactive charts, and publishes versioned local output. Tests also exercise archive and registry contracts and defensive aggregation. The full provider collectors, DAGs, service setup, live databases, dashboards and operational records are privately maintained.
+The [public demo](../README.md#run-the-offline-release) scores synthetic receiving lines, compares matched appearances with synthetic projections, calculates target shares, renders interactive charts, and publishes versioned local output. Tests also exercise archive and registry contracts and defensive aggregation. The full provider collectors, DAGs, service setup, live databases, dashboards and operational records are privately maintained.
 
 ```mermaid
 flowchart LR

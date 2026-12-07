@@ -2,6 +2,17 @@
 
 The Rankings Analyst explains the evidence behind a saved consensus rank. It consumes verified scoring, usage, identities and peer comparisons. The consensus inputs still supply rank and projection. The analysis uses exact observed game windows, keeps denominators explicit, and falls back to factual context when a claim lacks evidence.
 
+## Implementation in this repository
+
+| Path | What it demonstrates |
+| --- | --- |
+| [Evidence assembly](../weekly_consensus_rankings/analyst_evidence.py) | Staged Python evidence rules over explicitly supplied qualified datasets. The rules bind identities and observed weeks, reconcile metric denominators to usage and scoring, and select same-position peers with identical observed weeks. |
+| [Deterministic Analyst](../weekly_consensus_rankings/python_analyst.py) | Staged Python rules build an evidence catalog, select and validate PROS, CONS and OVERALL OUTLOOK, and fall back to saved ranking facts for unqualified evidence. |
+| [Historical V7 arguments](../weekly_consensus_rankings/historical_v7_arguments.py) and [writer](../weekly_consensus_rankings/historical_v7_writer.py) | The original argument catalog, structured model request, validation against permitted sentence variants and source facts, and a deterministic factual fallback. The tests use fictional evidence and require no inference. |
+| [Dashboard fixture adapter](../product_demo/rankings.py) | The offline UI continues to use its existing fixture evidence, teammate and NFL comparison panels, and defense-vs-position matchup summary. Matchup aggregation is inspectable in [the defense pipeline](../data_pipelines/defense_vs_position/calculations.py). The extracted Analyst keeps the private stage's existing evidence scope. |
+
+The staged Analyst has no dashboard or Airflow dispatch in this repository. The private input archive discovery, acceptance manifests, historical athlete cards and model exchanges remain outside this release.
+
 ## Rankings experiments
 
 | Workstream | Evidence and disposition |
