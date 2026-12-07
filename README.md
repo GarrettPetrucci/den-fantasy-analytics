@@ -1,10 +1,22 @@
 # Den Fantasy Analytics
 
-Den Fantasy Analytics turns weekly football statistics into traceable fantasy scores, player usage metrics, defensive matchup summaries, and interactive charts. The engineering goal is to make each result explainable from its inputs and to withhold incomplete or conflicting results before they replace a prior publication.
+Den Fantasy Analytics is a data engineering project that turns weekly football source feeds into traceable fantasy scores, player usage metrics, defensive matchup summaries, and interactive reports.
 
-This work-in-progress portfolio snapshot includes analytics and validation modules from the larger Den Fantasy workspace. The offline demo uses 16 fictional athletes across three weeks and computes results from synthetic projections, box-score counts, and play records.
+The **public repository** runs an offline demo with 16 fictional athletes across three weeks. It includes selected transformation, identity, validation, and publishing modules. The **privately maintained platform** runs the full ingestion pipelines, schedules them with Apache Airflow, and uses PostgreSQL 16 for Airflow metadata.
 
-## Demo
+## Data engineering work
+
+| Area | Implementation and verification |
+| --- | --- |
+| **Orchestration and scheduling** | Apache Airflow DAGs use dependency sensors, bounded readiness windows, and a shared writer pool. Airflow runs in WSL with PostgreSQL 16 for task, run, and schedule metadata. An isolated fixture verified Airflow-to-Windows worker execution on PostgreSQL, and migration readback verified the DAG inventory, seasonal schedule, and writer pool. |
+| **ETL and data quality** | The platform archives source feeds, normalizes weekly and play-by-play data, reconciles player and team counts, and publishes scoring, usage, and defensive matchup outputs. Completeness checks validate game coverage and final scores. Downstream tasks verify source hashes and consume the exact upstream generation for the requested period. |
+| **Automated identity resolution** | Permanent player UUIDs link verified provider IDs across datasets. The resolver checks identifier namespace, time scope, and evidence, and quarantines conflicting bindings for review. Public synthetic tests cover identity and archive contracts. |
+| **Idempotency and recovery** | In the private platform, reruns can authenticate and reuse an exact committed result. Writer locks and expected-pointer checks guard promotion, and journals support recovery of selected interrupted workflows. The public chart publisher has a tested rollback path for a failed current-directory swap. |
+| **Automated testing** | The public snapshot passes 145 synthetic tests covering scoring, identity, validation, aggregation, and publication. Browser verification covers the offline report and charts. |
+
+The private deployment has verified setup and supervised integration checks. First unattended production readbacks were still pending for armed workflows at the documented checkpoint. See the [architecture notes](docs/ARCHITECTURE.md) for the workflow boundaries.
+
+## Offline demo
 
 **Weekly report.** Inspect the component ledger behind a full-PPR score and see how targets are distributed among receivers. The target-share denominator is the team’s credited targets.
 
@@ -45,7 +57,7 @@ flowchart LR
     H --> I[Versioned package and verified current copy]
 ```
 
-The public stack is Python 3.11, `Decimal`, Pillow for chart label metrics, vanilla JavaScript, HTML/CSS, SVG, and `unittest`. The working system also uses an interactive Python launcher, Airflow for scheduled execution, PostgreSQL for scheduler metadata, and optional local Ollama for injury-story research. The [architecture notes](docs/ARCHITECTURE.md) cover the working system’s source and publication boundaries.
+The demo uses Python 3.11, `Decimal`, Pillow, vanilla JavaScript, HTML/CSS, SVG, and `unittest`.
 
 | Source | What to review |
 | --- | --- |
@@ -69,19 +81,15 @@ The snapshot passed **145 tests** with synthetic inputs. They cover identity con
 | Status | Scope |
 | --- | --- |
 | **Implemented and verified in this snapshot** | Offline weekly report and WR/TE charts, component scoring, selected usage calculations, synthetic defensive aggregation, identity and archive contracts, and local package publication. |
-| **Implemented in the working system** | Completed-week data collection and scoring; coordinated usage and defense publication; player identity publication; consensus rankings; independent injury intake and factual story preparation; static and unified dashboards; best-PPR lineup and target-share outputs. The portfolio verification covers the bundled workflows. |
-| **Experimental or pending acceptance** | Local-model-assisted injury research, broader injury publication, forward chart runs with qualified inputs, and scheduled production acceptance for documented workflows. |
-| **Planned** | Broader opportunity and matchup coverage, improved injury-to-usage integration, and a start/sit tool grounded in validated inputs. |
+| **Implemented in the private platform** | Airflow scheduling, PostgreSQL metadata, source ingestion, completed-week scoring, player identity publication, coordinated usage and defense publication, rankings, and injury reporting. |
+| **Experimental or pending acceptance** | Local-model-assisted injury research, broader injury publication, forward chart runs with qualified inputs, and outstanding unattended production readbacks. |
 
 The earlier consensus-ranking dashboard is a separate project artifact. [Weekly PPR Consensus Rankings](https://github.com/GarrettPetrucci/weekly-ppr-consensus-rankings)
 
 ## Roadmap
 
-- Expand verified chart examples to QB, RB, and FLEX and exercise denser layouts.
-- Extend matchup and opportunity views with explicit denominator and missing-data rules.
-- Validate injury and eligibility joins across reporting phases before using them in recommendations.
-- Use validated projections, role and usage signals, and matchups to prototype start/sit analysis.
+Planned work includes more position and opportunity views, validated injury and eligibility joins across reporting phases, and a start/sit prototype built on those inputs.
 
 ## Data and licensing
 
-The demo fixtures and screenshots use fictional data. The snapshot contains no downloaded provider datasets, team logos, headshots, or font files. Pillow is installed separately under its MIT-CMU license. A project license has yet to be selected. [Pillow on PyPI](https://pypi.org/project/pillow/12.3.0/)
+The project uses the [MIT License](LICENSE). The demo fixtures and screenshots use fictional data. Pillow is installed separately under its MIT-CMU license. [Pillow on PyPI](https://pypi.org/project/pillow/12.3.0/)
