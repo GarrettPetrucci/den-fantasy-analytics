@@ -9,8 +9,10 @@ let elements = [];
 let visibleIds = new Set(players.keys());
 const inspectNumber = n => new Intl.NumberFormat('en-US', {useGrouping:false, maximumFractionDigits:2}).format(n);
 const signed = n => `${n > 0 ? '+' : ''}${inspectNumber(n)}`;
+const reference = payload.chart.reference === 'historical' ? 'prior-game reference' : 'projection';
+const referenceHeading = reference === 'projection' ? 'Projected' : 'Prior-game reference';
 function description(p) {
-  return `${p.name} · ${p.team} · ${p.position}\nProjected PPR/G ${inspectNumber(p.projected)}   |   Actual PPR/G ${inspectNumber(p.actual)}\nPoints over projection/G ${signed(p.difference)}   |   ${p.matched_games} matched games\nMatched weeks: ${p.matched_weeks.join(', ')}   |   ${p.quadrant}`;
+  return `${p.name} · ${p.team} · ${p.position}\n${referenceHeading} PPR/G ${inspectNumber(p.projected)}   |   Actual PPR/G ${inspectNumber(p.actual)}\nPoints over ${reference}/G ${signed(p.difference)}   |   ${p.matched_games} matched games\nMatched weeks: ${p.matched_weeks.join(', ')}   |   ${p.quadrant}`;
 }
 function show(p, event, element) {
   tooltip.textContent = description(p);
@@ -23,7 +25,10 @@ function show(p, event, element) {
 }
 function select(p, element) {
   elements.forEach(g => g.classList.toggle('selected', g === element));
-  details.textContent = description(p) + '\n' + p.weekly_games.map(g => `W${g.week}: projected ${inspectNumber(g.projected)} · actual ${inspectNumber(g.actual)} · ${g.team}`).join('  |  ');
+  details.textContent = description(p) + '\n' + p.weekly_games.map(g => {
+    const sample = g.reference ? ` (W${g.reference.map(r => r.week).join(', W')})` : '';
+    return `W${g.week}: ${referenceHeading.toLowerCase()} ${inspectNumber(g.projected)}${sample} · actual ${inspectNumber(g.actual)} · ${g.team}`;
+  }).join('  |  ');
 }
 function bindPlayers() {
   elements = [...svg.querySelectorAll('g.player')];
@@ -101,8 +106,8 @@ function updateCount() {
     if (payload.chart.historical_actuals_only && Math.abs(p.difference) >= 1e-12) {
       const high = direction === 'right';
       const number = p.difference > 0 ? (high ? 1 : 2) : (high ? 4 : 3);
-      p.quadrant = `Q${number} · ${high ? 'HIGH' : 'LOW'} BASELINE / ${p.difference > 0 ? 'ABOVE' : 'BELOW'} PROJECTION`;
-    } else p.quadrant = Math.abs(p.difference) < 1e-12 ? 'AT PROJECTION' : p.difference > 0 ?
+      p.quadrant = `Q${number} · ${high ? 'HIGH' : 'LOW'} BASELINE / ${p.difference > 0 ? 'ABOVE' : 'BELOW'} ${reference === 'projection' ? 'PROJECTION' : 'REFERENCE'}`;
+    } else p.quadrant = Math.abs(p.difference) < 1e-12 ? (reference === 'projection' ? 'AT PROJECTION' : 'AT REFERENCE') : p.difference > 0 ?
       (direction === 'right' ? 'Q1 · HOLD' : 'Q2 · SELL HIGH') :
       (direction === 'right' ? 'Q4 · BUY LOW' : 'Q3 · AVOID');
     element.classList.remove('selected');
@@ -119,7 +124,7 @@ function updateCount() {
   subtitle.textContent = payload.chart.selection_policy === 'starter_priority' ?
     subtitle.textContent.replace(/priority · \d+ players/, `priority · ${count} players`) :
     subtitle.textContent.replace(/Top \d+ by/, `Top ${count} by`);
-  document.getElementById('chart-description').textContent = `${payload.chart.position}, ${payload.metadata.season}, ${count} displayed players. Signed labels show actual values; outlined arrows indicate vertical display clipping. Median ${median.toFixed(2)} projected PPR/G.`;
+  document.getElementById('chart-description').textContent = `${payload.chart.position}, ${payload.metadata.season}, ${count} displayed players. Signed labels show actual values; outlined arrows indicate vertical display clipping. Median ${median.toFixed(2)} ${referenceHeading.toLowerCase()} PPR/G.`;
   document.getElementById('median-method').textContent = `Median cutoff belongs to the currently displayed ${count} players: ${median.toFixed(4)} PPR/G.`;
   details.textContent = 'Select a displayed player to inspect matched weeks and weekly scores.';
   tooltip.hidden = true;

@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 from .data import CC_BY, NFL_ARCHIVE, PHASES, export
+from . import native_charts, native_rankings, portraits
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "week09.json"
-AFC = {"DEN": "Denver", "KC": "Kansas City", "LAC": "Los Angeles Chargers", "LV": "Las Vegas"}
 TITLE = "2026 · Reporting Week 9"
 RIGHTS = ("nflverse data, adapted by DEN Fantasy under CC BY 4.0. "
           "Player and team weekly statistics by nflverse/nflfastR; schedules maintained by Lee Sharpe.")
@@ -32,9 +32,8 @@ def nav():
     return "".join(f'<a href="{href}">{label}</a>' for label,href in targets)
 
 
-def page(kind, title, content, payload=None):
-    scripts = (f'<script id="football" type="application/json">{safe_json(payload or {})}</script>'
-               '<script defer src="view.js"></script>')
+def page(kind, title, content):
+    scripts = '<script defer src="view.js"></script>' if kind == "injuries" else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | DEN Fantasy</title><link rel="stylesheet" href="style.css">{scripts}</head>
@@ -67,27 +66,11 @@ def injuries(data):
             '<p><a href="afc-west.html">AFC West visuals and archive links</a></p>')
 
 
-def afc(data):
-    panels = []
-    for club, name in AFC.items():
-        matchup = data["next"].get(club)
-        if matchup is None:
-            panels.append(f'<article class="panel"><h2>{name}</h2><p>Bye on the retained schedule.</p></article>')
-            continue
-        leaders = sorted(
-            (p for p in data["people"] if p["team"] == club and p["position"] in {"RB","WR","TE"}),
-            key=lambda p:(-p["baseline"], p["name"]),
-        )[:3]
-        rows = "".join(f'<li>{escape(p["name"])} · {p["position"]} · {p["baseline"]:.2f} PPR/G · {len(p["history"])} GP</li>'
-                       for p in leaders)
-        opponent = matchup["opp"]
-        at = "at" if matchup["side"] == "away" else "vs"
-        local = datetime.fromisoformat(matchup["kickoff"]).strftime("%a %b %d · %I:%M %p").replace(" 0"," ")
-        panels.append(f'<article class="panel"><span class="label">{club}</span><h2>{name} {at} {opponent}</h2>'
-                      f'<p>{local} Eastern</p><h3>Observed skill-position scoring · through Week 8</h3><ul>{rows}</ul></article>')
-    return ('<p class="lead">Original AFC West team cards pair the retained schedule with eligible completed-game player statistics. '
-            'These cards replace restricted injury graphics with historical football context.</p>'
-            f'<div class="grid">{"".join(panels)}</div><p><a href="injuries.html">Wednesday and Saturday injury archive references</a></p>')
+def afc():
+    return ('<p class="lead">Open the fictional Wednesday and Saturday report slides to see the original canvas, '
+            'wrapping and text-fit primitives adapted to public demo assets.</p>'
+            '<p><a href="../afc-west.html">Open the synthetic AFC West gallery</a></p>'
+            '<p><a href="injuries.html">Wednesday and Saturday historical archive references</a></p>')
 
 
 def sources(data):
@@ -107,22 +90,31 @@ def sources(data):
 def package(destination):
     destination.mkdir(parents=True, exist_ok=False)
     data = json.loads(DATA.read_bytes())
-    board = ('<p class="lead">Rank by the mean over the last four qualifying completed appearances through Week 8. '
-             'Smaller samples are marked. These independent historical performance rankings use completed-game scoring only. '
-             'The separate synthetic demo shows provider consensus and full Injury Intelligence.</p>'
-             '<p><a href="injuries.html">Week 9 injury archive reference</a> · <a href="afc-west.html">AFC West historical visuals</a></p>'
-             '<nav class="tabs" id="positions" aria-label="Ranking position"></nav>'
-             '<label><input id="rank-bands" type="checkbox" checked> Group into rank tiers</label>'
-             '<section id="output" class="layout"></section>')
-    graphs = ('<p class="lead">Actual fantasy points over the selected player’s qualifying appearances. '
-              'Missing games and byes are skipped. Kicker charts use DEN kicking points.</p>'
-              '<nav class="tabs" id="positions" aria-label="Chart position"></nav>'
-              '<label>Player <select class="select" id="player-picker"></select></label><div id="output" class="grid"></div>')
+    photos = portraits.load(data["people"])
+    (destination / "index.html").write_text(native_rankings.render(data, photos), encoding="utf-8", newline="\n")
+    portraits.package(destination, photos)
+    (destination / "photo-credits.html").write_text(
+        page("photo-credits", "Player photo credits", portraits.credits(photos, len(data["people"]))),
+        encoding="utf-8", newline="\n")
+    native_charts.package(destination / "charts", data, lambda path: path.write_text(
+        '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../charts.html">'
+        '<title>Weekly Performance Charts</title><a href="../charts.html">Weekly Performance Charts</a>', encoding="utf-8"))
+    supporting_pages(destination, data)
+
+
+def supporting_pages(destination, data):
+    chart_links = "".join(
+        f'<a href="charts/{position.lower()}.html">{position}</a>' for position in native_charts.DISPLAY_LIMITS
+    )
+    graphs = ('<p class="lead">Native weekly charts compare real scoring with a strictly earlier independent reference '
+              'over identical matched games. Select a position to filter, inspect, zoom or compare the plotted players.</p>'
+              f'<nav class="tabs" aria-label="Chart position">{chart_links}</nav>'
+              '<p><a href="../charts/index.html">Open the complete synthetic charts</a> · '
+              '<a href="sources.html">Historical source attribution</a></p>')
     files = {
-        "index.html":page("rankings","Real Historical NFL Rankings",board,data),
-        "charts.html":page("charts","Weekly performance charts",graphs,data),
+        "charts.html":page("charts","Weekly performance charts",graphs),
         "injuries.html":page("injuries","Historical injury archive",injuries(data)),
-        "afc-west.html":page("afc","AFC West injury archive and context",afc(data)),
+        "afc-west.html":page("afc","AFC West injury archive and gallery",afc()),
         "sources.html":page("sources","Historical data and attribution",sources(data)),
     }
     for name, html in files.items():
@@ -131,7 +123,7 @@ def package(destination):
         (destination / name).write_bytes((HERE/name).read_bytes())
 
 
-def add_to_site(site):
+def link_product(site):
     product = site / "index.html"
     content = product.read_text(encoding="utf-8")
     first = '["Performance charts", "charts/index.html"],'
@@ -141,8 +133,12 @@ def add_to_site(site):
     primary = "\n    ".join(safe_json([label,href]) + "," for label,href in PORTFOLIO)
     content = content.replace(first, primary + '\n    ["Synthetic comparison charts", "charts/index.html"],')
     content = content.replace(last, '')
-    package(site/"historical")
     product.write_text(content,encoding="utf-8",newline="\n")
+
+
+def add_to_site(site):
+    package(site/"historical")
+    link_product(site)
 
 
 def main():

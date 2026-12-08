@@ -13,6 +13,7 @@ PROJECT = Path(__file__).resolve().parent.parent
 POSITIONS = ("qb", "rb", "wr", "te", "flex")
 ASSETS = (
     "afc-west.html", "afc-west-wednesday.png", "afc-west-saturday.png",
+    "afc-west-wednesday-compact.png", "afc-west-saturday-compact.png",
     "charts/index.html", "charts/chart.css", "charts/chart.js",
     *(f"charts/{position}.{extension}" for position in POSITIONS for extension in ("html", "json")),
     "data/consensus/source_comparison.csv",

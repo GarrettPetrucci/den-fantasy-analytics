@@ -9,7 +9,7 @@ from den_fantasy_website import render_unified as renderer
 from den_fantasy_website.unified_dashboard_publication import DashboardPublication, digest, encoded
 from weekly_fantasy_charts.fantasy_charts.calculations import summarize
 from weekly_fantasy_charts.fantasy_charts.render import render_html, render_svg
-from weekly_injury_reports.afc_west_layout import BG, LINE, MUTED, RED, Slide
+from weekly_injury_reports.afc_west_layout import BG, LINE, MUTED, RED, Slide, compact_case
 
 from . import fixtures as f
 from .dataflow import capture, consensus, identities, statistical_views, store
@@ -65,17 +65,32 @@ def visuals(folder, injuries):
             slide.text("analysis-"+team,note,(left+25,top+156,left+824,top+302),27,minimum=24,color=MUTED)
         slide.text("synthetic","SYNTHETIC DEMO · FICTIONAL CASES AND STATISTICS",(76,991,1700,1045),25,color=MUTED)
         slide.image.convert("RGB").save(folder/f"afc-west-{phase}.png")
+        compact = Slide(f"afc-west-{phase}-compact")
+        compact.draw.rectangle((0,0,1920,13),fill=RED)
+        compact.text("label","DEN FANTASY / AFC WEST",(72,43,1848,121),54,bold=True)
+        compact.text("title",titles[phase],(72,142,1848,204),48,bold=True)
+        rows = [view["players"][0], *(row for row in view["players"][1:] if row["player"]["team"] in f.TEAMS)][:2]
+        first = 230 + (782 - (250 * len(rows) + 16 * (len(rows)-1))) // 2
+        for index, row in enumerate(rows):
+            compact_case(compact, row, first + index * 266, index,
+                         returning=phase=="saturday" and bool(row["beneficiaries"]))
+        compact.text("scope","SYNTHETIC REPLAY · FICTIONAL REPORT AND ANALYSIS",(72,1022,1848,1053),18,color=MUTED)
+        compact.image.convert("RGB").save(folder/f"afc-west-{phase}-compact.png")
     static_gallery(folder)
 
 
 def static_gallery(folder):
-    content="".join(f'<figure><img src="afc-west-{p}.png" alt="Synthetic AFC West report for {p.title()}"><figcaption>{p.title()} snapshot</figcaption></figure>'
-                    for p in ("wednesday","saturday"))
+    content="".join(
+        f'<figure><img src="afc-west-{phase}{suffix}.png" alt="Synthetic AFC West {label.lower()} for {phase.title()}">'
+        f'<figcaption>{phase.title()} {label.lower()}</figcaption></figure>'
+        for suffix,label in (("-compact","compact case slide"),("","division summary"))
+        for phase in ("wednesday","saturday")
+    )
     (folder/"afc-west.html").write_text("""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Den Fantasy · AFC West</title>
 <style>body{font:16px system-ui;background:#111318;color:white;margin:2rem auto;padding:0 1rem;max-width:1100px}a{color:#a3e1ce}img{width:100%;height:auto}figure{margin:1.5rem 0}</style>
 <a href="den_fantasy.html">Return to Rankings | Injuries</a><h1>AFC West visuals</h1>
-<p>Synthetic walkthrough using the original slide text-fit and panel renderer.</p>"""+content+"</html>",encoding="utf-8")
+<p>Fictional reporting phases. The compact slides preserve the original case-card regions with authored evidence and neutral portrait slots.</p>"""+content+"</html>",encoding="utf-8")
 
 
 def charts(folder, actuals, consensus_rows):

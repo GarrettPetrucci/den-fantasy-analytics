@@ -351,7 +351,11 @@ def compose(rankings_snapshot, injuries_snapshot, rankings_sha256, injuries_sha2
         require(shell.count(marker) == 1, f"Missing shell evidence slot {filename}")
         shell = shell.replace(marker, uri.encode())
     review_kind = ranks["provenance"].get("review_kind")
-    label = "SYNTHETIC DEMO ? FICTIONAL FOOTBALL DATA" if review_kind == "synthetic_fixture" else "STAGED REVIEW ? NOT PUBLISHED"
+    labels = {
+        "synthetic_fixture": "SYNTHETIC DEMO ? FICTIONAL FOOTBALL DATA",
+        "historical_performance": "HISTORICAL REPLAY · INDEPENDENT PERFORMANCE RANKINGS",
+    }
+    label = labels.get(review_kind, "STAGED REVIEW ? NOT PUBLISHED")
     if published:
         require(review_kind == "accepted_reporting_period", "Public dashboard requires accepted Rankings")
         label = "PUBLISHED SNAPSHOTS"

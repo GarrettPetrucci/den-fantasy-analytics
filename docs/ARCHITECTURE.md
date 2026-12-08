@@ -92,7 +92,7 @@ Windows Task Scheduler starts and watches the WSL supervisor. The supervisor coo
 
 ## Runnable portfolio boundary
 
-The [public demo](../README.md#run-the-offline-release) runs the unified Rankings and Injuries dashboard on synthetic provider inputs. It exercises original parsers and calculations, verifies dated evidence and individual snapshot hashes, and produces interactive charts and an AFC West gallery. Selected original collectors and the manual Airflow fixture DAG are inspectable. The private installation, active calendars and authorizations, full production intake and live data remain separately maintained.
+The [public demo](../README.md#run-the-project-and-data-licensing) runs the unified Rankings and Injuries dashboard on synthetic provider inputs. It exercises original parsers and calculations, verifies dated evidence and individual snapshot hashes, and produces interactive charts and an AFC West gallery. The second historical view runs on scoped and attributed completed-game statistics. Selected original collectors and the manual Airflow fixture DAG are inspectable. The private installation, active calendars and authorizations, full production intake and live data remain separately maintained.
 
 ```mermaid
 flowchart LR

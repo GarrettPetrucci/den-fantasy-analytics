@@ -1,6 +1,6 @@
 "use strict";
 
-// A small fixture analysis panel alongside the original Rankings tier detail.
+// Portfolio evidence alongside the original Rankings tier detail.
 (() => {
   const fixtureAnalysis = JSON.parse(document.getElementById("portfolio-analysis").textContent);
   const el = (tag, text) => {
@@ -10,14 +10,26 @@
   };
   const menu = el("nav");
   menu.className = "portfolio-links";
-  menu.setAttribute("aria-label", "Synthetic demo outputs");
-  menu.append(el("strong", "Synthetic product walkthrough"));
-  for (const [label, target] of [
+  menu.setAttribute("aria-label", "Portfolio navigation");
+  if (historicalReplay) menu.append(el("strong", "NFL data · Historical Week 9"));
+  else menu.append(el("strong", "Synthetic product walkthrough"));
+  const historicalLinks = [
+    ["Complete Rankings and Injuries Demo", "../index.html"],
+    ["Weekly Performance Charts", "charts.html"],
+    ["Historical injury archive", "injuries.html"],
+    ["AFC West synthetic report gallery", "../afc-west.html"],
+    ["Data attribution", "sources.html"],
+    ["Player photo credits", "photo-credits.html"],
+    ["Apache Airflow and PostgreSQL", "../engineering/index.html#airflow"],
+    ["Complete Engineering Walkthrough", "../engineering/index.html"],
+  ];
+  const syntheticLinks = [
     ["Performance charts", "charts/index.html"],
     ["AFC West visuals", "afc-west.html"],
     ["Source comparison CSV", "data/consensus/source_comparison.csv"],
     ["Publication verification", "data/fixture-run.json"],
-  ]) {
+  ];
+  for (const [label, target] of historicalReplay ? historicalLinks : syntheticLinks) {
     const link = el("a", label);
     link.href = target;
     menu.append(link);
@@ -41,12 +53,12 @@
     const section = el("section");
     section.append(el("h3", title));
     if (!rows.length) {
-      section.append(el("p", "No eligible fixture matches this position and exact set of weeks."));
+      section.append(el("p", "No eligible comparison matches this position and exact set of weeks."));
       return section;
     }
     const table = el("table");
     const head = table.createTHead().insertRow();
-    for (const heading of ["Player", "Weeks", "PPR/G", "Targets/G", "Carries/G"]) {
+    for (const heading of ["Player", "Weeks", historicalReplay ? "Points/G" : "PPR/G", "Targets/G", "Carries/G"]) {
       const th = el("th", heading);
       th.scope = "col";
       head.append(th);
@@ -70,10 +82,12 @@
       return;
     }
     populate("team69-body", "Teammates · matched appearances", evidence.team, selected.entity_id);
-    populate("nfl69-body", "NFL position · fictional comparison cohort", evidence.peers, selected.entity_id);
+    populate("nfl69-body", historicalReplay ? "NFL position · matching observed weeks" :
+             "NFL position · fictional comparison cohort", evidence.peers, selected.entity_id);
     if (panel.isConnected && displayed === selected.entity_id) return;
     displayed = selected.entity_id;
-    panel.replaceChildren(el("p", "FICTIONAL EVIDENCE · DETERMINISTIC DEMO"));
+    panel.replaceChildren(el("p", historicalReplay ? "OBSERVED HISTORICAL EVIDENCE · DESCRIPTIVE ONLY" :
+                            "FICTIONAL EVIDENCE · DETERMINISTIC DEMO"));
     for (const [heading, value] of [["PROS", evidence.pros], ["CONS", evidence.cons],
                                   ["OVERALL OUTLOOK", evidence.outlook]]) {
       panel.append(el("h3", heading), el("p", value));
@@ -81,8 +95,9 @@
     const m = evidence.matchup;
     panel.append(el("h3", "Defensive matchup"),
                  el("p", m ? m.opponent + " allowed " + m.ppr + " PPR/G, " + m.targets + " targets/G and " +
-                     m.carries + " carries/G to this position across " + m.games + " fictional games."
-                     : "No qualified defensive fixture for this player and opponent."));
+                     m.carries + " carries/G to this position across " + m.games +
+                     (historicalReplay ? " completed games in Weeks 5–8." : " fictional games.")
+                     : "No qualified defensive evidence for this player and opponent."));
     analysis.prepend(panel);
   }
   new MutationObserver(paint).observe(analysis, {childList: true, subtree: true});

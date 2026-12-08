@@ -59,7 +59,7 @@ def path_data(points):
     return 'M'+' L'.join(f'{x:.3f},{y:.3f}' for x,y in points) if points else ''
 
 
-def plot_markup(scene, players, names, *, historical_actuals_only=False):
+def plot_markup(scene, players, names, *, historical_actuals_only=False, reference="projection"):
     c=scene['canvas']; left,top,right,bottom=c.left,c.top,c.right,c.bottom
     xmin,xmax,ymin,ymax=(scene[k] for k in ('xmin','xmax','ymin','ymax'))
     cutoff,zero=scene['cutoff'],scene['zero']
@@ -91,6 +91,8 @@ def plot_markup(scene, players, names, *, historical_actuals_only=False):
     headings = (('Q2 · LOW BASELINE','Q1 · HIGH BASELINE','Q3 · LOW BASELINE','Q4 · HIGH BASELINE')
                 if historical_actuals_only else ('Q2 · SELL HIGH','Q1 · HOLD','Q3 · AVOID','Q4 · BUY LOW'))
     above, below = ('ABOVE PROJECTION','BELOW PROJECTION') if historical_actuals_only else ('ABOVE EXPECTED','BELOW EXPECTED')
+    if reference == "historical":
+        above, below = "ABOVE REFERENCE", "BELOW REFERENCE"
     for title,subtitle,x,y,color in (
         (headings[0],above,left+18,top+29,'#8c641a'),
         (headings[1],above,cutoff+18,top+29,'#32602a'),
@@ -115,7 +117,9 @@ def plot_markup(scene, players, names, *, historical_actuals_only=False):
         bx,by,bw,bh=box
         value=signed_value(p['difference'])
         color='#56645b' if value=='0.0' else '#47724d' if p['difference']>0 else '#98605b'
-        detail=f'{p["name"]} · {p["team"]} · {p["position"]} | Projected {p["projected"]:.2f} | Actual {p["actual"]:.2f} | Over projection {p["difference"]:+.2f} | {p["matched_games"]} matched games'
+        reference_label = "Prior-game reference" if reference == "historical" else "Projected"
+        difference_label = "Over reference" if reference == "historical" else "Over projection"
+        detail=f'{p["name"]} · {p["team"]} · {p["position"]} | {reference_label} {p["projected"]:.2f} | Actual {p["actual"]:.2f} | {difference_label} {p["difference"]:+.2f} | {p["matched_games"]} matched games'
         parts.extend([
             f'<g class="player" pointer-events="bounding-box" data-id="{esc(p["player_id"])}" tabindex="0" role="button" aria-label="{esc(detail)}" data-box="{bx:.3f},{by:.3f},{bw},{bh}" data-coordinate="{x:.3f},{y:.3f}">',
             f'<title>{esc(detail)}</title><rect x="{bx:.3f}" y="{by+3:.3f}" width="23" height="21" rx="4" fill="#244a36"/><text x="{bx+11.5:.3f}" y="{by+16.5:.3f}" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">{esc(p["team"])}</text>',
@@ -130,6 +134,10 @@ def render_svg(chart, season, requested_week, weeks, scene=None):
     missing=[w for w in range(1,requested_week+1) if w not in weeks]
     availability=f'Requested through Week {requested_week} · unavailable actual weeks: '+', '.join(map(str,missing)) if missing else 'SYNTHETIC DATA'
     historical = chart.get('historical_actuals_only', False)
+    reference = chart.get("reference", "projection")
+    observed = reference == "historical"
+    x_title = "Prior-game reference PPR/G" if observed else "Projected PPR/G"
+    y_title = "PPR Over Reference/G" if observed else "PPR Over Projection/G"
     if historical:
         availability = f'SYNTHETIC DATA · WEEKS 1–{requested_week}'
     attributes=' '.join(f'data-{key}="{scene[key]}"' for key in ('xmin','xmax','ymin','ymax','cutoff','zero'))
@@ -138,34 +146,56 @@ def render_svg(chart, season, requested_week, weeks, scene=None):
     depth_note = f'<text x="{c.width-60}" y="86" text-anchor="end" font-size="14" fill="#56645b">Depth W{chart["depth_report_week"]} · as of {esc(chart["selection_as_of"])}</text>' if priority else ''
     if historical:
         depth_note = f'<text x="{c.width-60}" y="86" text-anchor="end" font-size="14" fill="#56645b">Fictional athletes and teams</text>'
+    if observed:
+        availability = 'REAL NFL DATA · PERIOD-CORRECT REFERENCE'
+        selection = f"Top {len(chart['players'])} by mean reference"
+        depth_note = ''
+    headline = "PRIOR-GAME REFERENCE vs. PERFORMANCE" if observed else "PROJECTED PPR vs. PERFORMANCE"
+    footer = ("Each reference uses two to four earlier appearances for the same player."
+              if observed else "Projections and game statistics are fictional. Actuals are computed from the bundled scoring rules.")
+    edition = str(season) if observed else f"{season} demo"
+    relative_to = "reference" if observed else "projection"
     return '\n'.join([
         f'<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 {c.width} {c.height}" width="{c.width}" height="{c.height}" role="img" aria-labelledby="chart-title chart-description" {attributes} data-left="{c.left}" data-right="{c.right}" data-top="{c.top}" data-bottom="{bottom}">',
-        '<title id="chart-title">Projected PPR/G vs. PPR Over Projection/G</title>',
+        f'<title id="chart-title">{x_title} vs. {y_title}</title>',
         f'<desc id="chart-description">{chart["position"]}; {season}; {esc(period_label(weeks))}; {len(chart["players"])} players. Signed labels show true values; outlined arrow markers indicate vertical display clipping.</desc>',
         f'<rect width="{c.width}" height="{c.height}" fill="#f6f6f0"/><rect width="{c.width}" height="10" fill="#244a36"/>',
         '<rect x="48" y="34" width="58" height="58" rx="12" fill="#244a36"/><text x="77" y="71" text-anchor="middle" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800">DF</text>',
         '<g font-family="Segoe UI,Arial,sans-serif" fill="#192b21">',
         '<text x="120" y="62" fill="#244a36" font-weight="800" font-size="24">DEN FANTASY</text>',
         '<text x="120" y="86" fill="#647367" font-size="13" letter-spacing="2">WEEKLY FANTASY CHARTS</text>',
-        '<text x="48" y="140" font-size="40" font-weight="800">PROJECTED PPR vs. PERFORMANCE</text>',
-        f'<text id="chart-subtitle" x="50" y="176" font-size="22" fill="#56645b">{season} demo · {esc(period_label(weeks))} · {chart["position"]} · {selection}</text>',
+        f'<text x="48" y="140" font-size="40" font-weight="800">{headline}</text>',
+        f'<text id="chart-subtitle" x="50" y="176" font-size="22" fill="#56645b">{edition} · {esc(period_label(weeks))} · {chart["position"]} · {selection}</text>',
         f'<text x="{c.width-60}" y="64" text-anchor="end" font-size="16" fill="#56645b">{esc(availability)}</text>',
         depth_note,
-        '<g id="plot-content">',plot_markup(scene,chart['players'],names,historical_actuals_only=historical),'</g>',
-        f'<text x="{(c.left+c.right)/2}" y="{bottom+98}" text-anchor="middle" font-size="24" font-weight="700">Projected PPR/G</text>',
-        f'<text transform="translate(52 {(c.top+bottom)/2}) rotate(-90)" text-anchor="middle" font-size="23" font-weight="700">PPR Over Projection/G</text>',
-        f'<text id="outlier-legend" x="50" y="{bottom+130}" font-size="16" fill="#56645b">Outlined ↑ / ↓ marker: actual value exceeds the visible Y scale. Signed player labels always show actual over-projection/G.</text>',
+        '<g id="plot-content">',plot_markup(scene,chart['players'],names,historical_actuals_only=historical,reference=reference),'</g>',
+        f'<text x="{(c.left+c.right)/2}" y="{bottom+98}" text-anchor="middle" font-size="24" font-weight="700">{x_title}</text>',
+        f'<text transform="translate(52 {(c.top+bottom)/2}) rotate(-90)" text-anchor="middle" font-size="23" font-weight="700">{y_title}</text>',
+        f'<text id="outlier-legend" x="50" y="{bottom+130}" font-size="16" fill="#56645b">Outlined ↑ / ↓ marker: actual value exceeds the visible Y scale. Signed player labels always show actual over-{relative_to}/G.</text>',
         f'<path d="M48 {bottom+145}H{c.width-50}" stroke="#ccd4c9"/>',
-        f'<text x="50" y="{bottom+168}" font-size="16" fill="#56645b">Projections and game statistics are fictional. Actuals are computed from the bundled scoring rules.</text>',
-        f'<text x="50" y="{bottom+190}" font-size="15" fill="#56645b">Actual PPR/G − projected PPR/G · both averages use the same matched appearances</text>',
+        f'<text x="50" y="{bottom+168}" font-size="16" fill="#56645b">{footer}</text>',
+        f'<text x="50" y="{bottom+190}" font-size="15" fill="#56645b">Actual PPR/G − {"reference" if observed else "projected"} PPR/G · both averages use the same matched appearances</text>',
         '</g></svg>'])
 
 def render_html(chart, svg, metadata, default_scene=None):
     names = player_labels(chart['players'])
+    reference = chart.get("reference", "projection")
+    observed = reference == "historical"
+    methodology = ("Scores use the attributed nflverse weekly box scores and DEN scrimmage PPR rules. "
+                   "The independent reference is the mean of two to four earlier qualifying appearances for the player. "
+                   "Actual and reference averages use the same matched games."
+                   if observed else "Scores use the project's full-PPR ledger, including receptions, yardage and touchdowns. "
+                   "Each player average uses the same matched appearances for projection and actual points. "
+                   "The synthetic fixtures include zero and negative scores.")
+    comparison = "a prior-game reference" if observed else "a fictional projection"
+    receipt_link = '<a href="../sources.html">Data attribution and source hashes</a>' if observed else '<a href="render_manifest.json">Publication manifest</a>'
+    home = "../charts.html" if observed else "index.html"
+    column = "Reference/G" if observed else "Projected/G"
     views = {}
     for count in range(1, len(chart['players'])+1):
         scene = default_scene if count == len(chart['players']) and default_scene is not None else prepare_scene(chart['players'][:count], names[:count], chart['position'])
-        views[count] = dict(markup=plot_markup(scene, chart['players'][:count], names[:count], historical_actuals_only=chart.get('historical_actuals_only', False)),
+        views[count] = dict(markup=plot_markup(scene, chart['players'][:count], names[:count],
+                            historical_actuals_only=chart.get('historical_actuals_only', False), reference=reference),
                             **{k:scene[k] for k in ('xmin','xmax','ymin','ymax','median','cutoff','zero','metrics')})
     data = dict(chart=chart, metadata=metadata, views=views)
     encoded = dumps(data, ensure_ascii=True).replace('<', '\\u003c')
@@ -174,13 +204,13 @@ def render_html(chart, svg, metadata, default_scene=None):
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Den Fantasy · {chart['position']} · {metadata['season']} {esc(period_label(metadata['available_weeks']))}</title><link rel="stylesheet" href="chart.css"></head>
-<body><main><header><a class="brand" href="index.html">DEN FANTASY <span>WEEKLY CHARTS</span></a><nav aria-label="Position">{nav}</nav></header>
+<body><main><header><a class="brand" href="{home}">DEN FANTASY <span>WEEKLY CHARTS</span></a><nav aria-label="Position">{nav}</nav></header>
 <div class="notice">{esc(metadata['availability_note'])}</div>
 <div class="tools"><label>Players <input id="player-count" type="number" min="1" max="{chart['count']}" value="{chart['count']}"></label><span id="count-status" role="status">Showing {chart['count']} of {chart['count']}</span><label>Zoom <input id="zoom" type="range" min="1" max="3" step="0.25" value="1"></label><button id="reset">Reset view</button><label>Find a player <input id="search" type="search" placeholder="Name or team"></label><span id="matches" role="status"></span></div>
 <p class="hint">Hover or focus a player for stats. Click to keep details open. Zoom and scroll to inspect clusters. Every label stays visible.</p>
 <div class="viewport" tabindex="0" aria-label="Scrollable chart">{svg}</div>
 <aside id="details" aria-live="polite">Select a player to inspect matched weeks and weekly scores.</aside><div id="tooltip" role="tooltip" hidden></div>
-<details><summary>Methodology and data coverage</summary><p>Scores use the project's full-PPR ledger, including receptions, yardage and touchdowns. Each player average uses the same matched appearances for projection and actual points. The synthetic fixtures include zero and negative scores.</p><p id="median-method">Median cutoff belongs to the currently displayed players: {chart['median']:.4f} PPR/G.</p><p>The axes and connectors adapt to the selected player count. Outlined markers indicate values beyond the visible Y range. Quadrants describe performance relative to a fictional projection.</p><p><a href="{chart['position'].lower()}.json">Calculated data and matched weeks</a> ? <a href="render_manifest.json">Publication manifest</a></p></details>
-<details><summary>All displayed players and matched games</summary><div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th>Pos</th><th>Projected/G</th><th>Actual/G</th><th>Over/G</th><th>Games</th><th>Weeks</th><th>Quadrant</th></tr></thead><tbody>{rows}</tbody></table></div></details>
+<details><summary>Methodology and data coverage</summary><p>{methodology}</p><p id="median-method">Median cutoff belongs to the currently displayed players: {chart['median']:.4f} PPR/G.</p><p>The axes and connectors adapt to the selected player count. Outlined markers indicate values beyond the visible Y range. Quadrants describe performance relative to {comparison}.</p><p><a href="{chart['position'].lower()}.json">Calculated data and matched weeks</a> ? {receipt_link}</p></details>
+<details><summary>All displayed players and matched games</summary><div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th>Pos</th><th>{column}</th><th>Actual/G</th><th>Over/G</th><th>Games</th><th>Weeks</th><th>Quadrant</th></tr></thead><tbody>{rows}</tbody></table></div></details>
 <footer>DEN FANTASY · {metadata['season']} · {esc(period_label(metadata['available_weeks']))} · {esc(chart['position'])}</footer></main>
 <script id="chart-data" type="application/json">{encoded}</script><script src="chart.js"></script></body></html>'''

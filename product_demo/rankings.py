@@ -139,10 +139,11 @@ def spotlight(players, actuals, usage):
         weeks=[row["week"] for row in history]
         metrics={}
         for key in ("red_zone_carries","red_zone_targets","inside10_carries","inside10_targets"):
-            if sample:
-                total=sum(row[key] for row in sample)
-                metrics[key]={"total":total,"per_game":total/len(sample),
-                              "games":len(sample),"observed_games":len(weeks)}
+            measured=[row[key] for row in sample if key in row]
+            if measured:
+                total=sum(measured)
+                metrics[key]={"total":total,"per_game":total/len(measured),
+                              "games":len(measured),"observed_games":len(weeks)}
         shares=[row["target_share"] for row in sample if row["target_share"] is not None]
         by_field={"recent_ppr":"fpts","carries":"rush_att","targets":"targets","receptions":"rec_rec",
                   "passing_yards":"pass_yds","rush_yards":"rush_yds"}

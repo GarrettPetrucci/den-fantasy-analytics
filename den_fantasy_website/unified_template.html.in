@@ -1655,8 +1655,21 @@ body>header #iu-date{color:#345362;font-weight:650}
 <script>'use strict';
 const data=JSON.parse(document.getElementById('ranking-data').textContent);
 const $=id=>document.getElementById(id), positions=data.positions, flexPositions=['RB','WR','TE'];
+const historicalReplay=data.historical===true;
+const historicalMetric=historicalReplay?'Observed points/game':'Projected PPR';
+if(historicalReplay){
+  document.body.classList.add('historical-replay');
+  document.title='Real Historical NFL Rankings | DEN Fantasy';
+  document.querySelector('.iu-rank-heading h1').textContent='Real Historical NFL Rankings';
+  $('view-type').replaceChildren(option('projections','Historical Performance'));
+  for(const o of [...$('filter-category').options].slice(2))o.remove();
+  $('compact-tier-layout').setAttribute('aria-label','Historical rank bands');
+  document.querySelector('.filter-help').hidden=true;
+  document.querySelector('main footer details').hidden=true;
+  $('iu-nav').querySelector('[data-view=injuries]').hidden=true;
+}
 const gradeOrder={D:0,C:1,B:2,A:3,'A+':4,S:5};
-const views={projections:[['weekly','Weekly'],['total','Stats Total'],['average','Stats Average'],['tiers','Tier List']],season:[['total','Stats Total'],['average','Stats Average']],rankings:[['rankings','Weekly Rankings']]};
+const views={projections:(historicalReplay?[['weekly','Weekly'],['tiers','Tier List']]:[['weekly','Weekly'],['total','Stats Total'],['average','Stats Average'],['tiers','Tier List']]),season:[['total','Stats Total'],['average','Stats Average']],rankings:[['rankings','Weekly Rankings']]};
 const state={type:'projections',view:'weekly',position:'QB',season:data.season,week:Math.max(...data.weeks),sort:'rank',direction:1};
 let shown=[];
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -1719,6 +1732,7 @@ function showColumnsHelp(){hideMetricTooltip();const body=$('columns-help-body')
 $('columns-help').addEventListener('click',showColumnsHelp);$('close-columns-help').addEventListener('click',()=>$('columns-help-dialog').close());$('table-grade-legend').addEventListener('click',showGradeLegend);
 $('tier-grade-legend').addEventListener('click',showGradeLegend);$('close-grade-dialog').addEventListener('click',()=>$('grade-dialog').close());document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMetricTooltip();});document.addEventListener('scroll',hideMetricTooltip,true);
 function columns(){if(state.type==='rankings')return [['rank','POS RK'],['name','Player'],['fp','FantasyPros RK'],['ds','Draft Sharks RK'],['yahoo','Yahoo RK'],['source_average','Average Source Rank']];
+ if(historicalReplay)return [['rank','RK'],['name','Player'],['opponent','Opponent'],['projection',historicalMetric],['games','GP']];
  if(state.type==='projections'&&state.view==='weekly')return [['rank','RK'],['name','Player'],['opponent','Opponent'],['grade','Projection Grade'],['lockdown','Lockdown'],['projection','Projected FPTS']];
  const result=[['rank','RK'],['name','Player']];if(state.type==='projections')result.push(['projection','Projected FPTS'],['lockdown','Lockdown']);result.push(['games','GP'],['fpts','Actual FPTS'+(state.view==='average'?' / G':'')]);return result.concat(data.columns[state.position]);
 }
@@ -1730,10 +1744,10 @@ function table(players){const headers=$('headers');headers.replaceChildren();for
  if(key!=='name'){b.addEventListener('mouseenter',()=>showMetricTooltip(b,key,label));b.addEventListener('focus',()=>showMetricTooltip(b,key,label));b.addEventListener('mouseleave',()=>{if(document.activeElement!==b)hideMetricTooltip();});b.addEventListener('blur',hideMetricTooltip);}
  b.addEventListener('click',()=>{if(state.sort===key)state.direction*=-1;else{state.sort=key;state.direction=['projection','fpts','grade'].includes(key)?-1:1;}render();document.querySelector(`th[data-key="${key}"] .header-sort`)?.focus({preventScroll:true});});th.append(b);headers.append(th);}
  const body=$('rows');body.replaceChildren();for(const p of players){const tr=node('tr');tr.dataset.entity=p.entity_id||'';tr.dataset.name=p.name;tr.dataset.position=p.position;tr.dataset.team=p.team;tr.dataset.originalRank=rank(p)??'';
-  for(const [key]of columns()){const td=node('td');td.dataset.key=key;const v=value(p,key);if(key==='name'){td.className='player-cell';td.append(playerContent(p));}else if(key==='grade')td.append(chip(v));else if(key==='lockdown'){td.textContent='—';td.className='lockdown';td.title='Unavailable until verified defensive matchup data exists';}else if(key==='projection'){td.textContent=format(v,2);td.className='points';td.title=`Unrounded projection: ${v??'unavailable'}. Grade uses this exact value.`;}else if(key==='team'||key==='opponent'){td.className='team-cell';td.append(matchupLabel(v,key==='opponent'&&String(p.venue||'').toLowerCase()==='away'?'@':''));}else{td.textContent=key==='rank'?(v??'—'):format(v,key==='fpts'?2:key==='source_average'?3:state.view==='average'&&key!=='games'?2:0);if(v===null)td.className='missing';if(key==='fpts')td.classList.add('actual-points');if(key==='games'&&actual(p)?.games===null)td.title=`Unknown denominator; ${actual(p).known_games} positively authenticated appearances. Additional participation is unresolved.`;}tr.append(td);}body.append(tr);}
+  for(const [key]of columns()){const td=node('td');td.dataset.key=key;const v=value(p,key);if(key==='name'){td.className='player-cell';td.append(playerContent(p));}else if(key==='grade')td.append(chip(v));else if(key==='lockdown'){td.textContent='—';td.className='lockdown';td.title='Unavailable until verified defensive matchup data exists';}else if(key==='projection'){td.textContent=format(v,2);td.className='points';td.title=`${historicalReplay?'Unrounded observed average':'Unrounded projection'}: ${v??'unavailable'}. Grade uses this exact value.`;}else if(key==='team'||key==='opponent'){td.className='team-cell';td.append(matchupLabel(v,key==='opponent'&&String(p.venue||'').toLowerCase()==='away'?'@':''));}else{td.textContent=key==='rank'?(v??'—'):format(v,key==='fpts'?2:key==='source_average'?3:state.view==='average'&&key!=='games'?2:0);if(v===null)td.className='missing';if(key==='fpts')td.classList.add('actual-points');if(key==='games'&&actual(p)?.games===null)td.title=`Unknown denominator; ${actual(p).known_games} positively authenticated appearances. Additional participation is unresolved.`;}tr.append(td);}body.append(tr);}
  if(!players.length){const tr=node('tr');const td=node('td',period().actual_coverage.available||state.type!=='season'?'No matching players. Reset filters or select Unknown.':period().actual_coverage.reason,'empty');td.colSpan=columns().length;tr.append(td);body.append(tr);}
 }
-const cardMetrics={QB:[['projection','Projected PPR'],['pass_yds','Passing yards / G'],['pass_td','Passing TD / G']],RB:[['projection','Projected PPR'],['rush_yds','Rushing yards / G'],['targets','Targets / G']],WR:[['projection','Projected PPR'],['rec_yds','Receiving yards / G'],['targets','Targets / G']],TE:[['projection','Projected PPR'],['rec_yds','Receiving yards / G'],['targets','Targets / G']],FLEX:[['projection','Projected PPR']],K:[['projection','Projected PPR']],DST:[['projection','Projected PPR']]};
+const cardMetrics={QB:[['projection',historicalMetric],['pass_yds','Passing yards / G'],['pass_td','Passing TD / G']],RB:[['projection',historicalMetric],['rush_yds','Rushing yards / G'],['targets','Targets / G']],WR:[['projection',historicalMetric],['rec_yds','Receiving yards / G'],['targets','Targets / G']],TE:[['projection',historicalMetric],['rec_yds','Receiving yards / G'],['targets','Targets / G']],FLEX:[['projection',historicalMetric]],K:[['projection',historicalMetric]],DST:[['projection',historicalMetric]]};
 function cardValue(p,key){return key==='projection'?p.projection:actual(p)?.averages?.[key]??null;}
 function cardName(p){const words=p.name.split(/\s+/),suffix=/^(Jr\.?|Sr\.?|II|III|IV|V)$/i.test(words.at(-1))?words.pop():'';let family=words.pop()||p.name;if(/^(St\.?|Van|De|Del|La)$/i.test(words.at(-1)))family=words.pop()+' '+family;return {family:family+(suffix?' '+suffix:''),given:words.join(' ')};}
 function tierLegend(){const legend=$('tier-stat-legend');legend.replaceChildren();for(const [i,[key,label]]of cardMetrics[state.position].entries()){const item=node('span',undefined,'stat-key');item.append(node('i',key==='projection'?'22.50':key==='pass_yds'?'245.6':key==='pass_td'?'1.75':'6.4','metric-swatch metric-'+i),node('span',label));legend.append(item);}const through=period().actual_coverage.through_week;legend.append(node('span',cardMetrics[state.position].length>1?(through?`Actual averages through Week ${through} · — means unavailable`:'No earlier actual games · — means unavailable'):'Original projected PPR points','stat-cutoff'));}
@@ -1750,9 +1764,16 @@ function render(){const p=period(),isTier=state.type==='projections'&&state.view
  $('summary').textContent=`${shown.length} of ${candidates.length} players${unknown?` · ${unknown} unknown profile connections`:''}`;
  const cutoff=p.actual_coverage.available?`Actuals: Weeks 1–${p.actual_coverage.through_week}, entering Week ${state.week}.`:p.actual_coverage.reason;
  $('context').textContent=state.type==='rankings'?'Original consensus position ranks and authentic provider ranks. Filters never renumber players.'+(state.position==='FLEX'?' POS RK refers to each player’s original RB/WR/TE position.':''):state.type==='season'?`${cutoff} Ranked by actual ${state.view==='average'?'PPR points per authenticated game':'accumulated PPR points'}.`:isTier?`Top ${data.grades.caps[state.position]} eligible players selected before filtering. Grades use unrounded projections; no minimum points cutoff.`:`Weekly projected ranks stay fixed. ${state.view==='weekly'?'Two-decimal projected PPR display; hover for original values. Lockdown is unavailable.':cutoff}`;
+ if(historicalReplay){
+   $('board-kicker').textContent='INDEPENDENT HISTORICAL PERFORMANCE';
+   $('context').textContent='Last four qualifying completed appearances through Week 8. Exact ties retain their ranks. K uses DEN kicking points.';
+   $('warning').textContent='DST is outside the historical scoring inputs. Open the complete synthetic demo for the DST board.';
+   $('warning').hidden=state.position!=='DST';
+   return;
+ }
  const warnings=[];if(state.type==='projections'&&['K','DST'].includes(state.position))warnings.push('K/DST weekly projections retain provisional provider scoring compatibility; grades are provisional.');if(state.type==='projections'&&state.position==='FLEX'&&isTier)warnings.push(data.grades.flex_policy);if((state.type==='season'||['total','average'].includes(state.view))&&!p.actual_coverage.available)warnings.push(p.actual_coverage.reason);if((state.type==='season'||['total','average'].includes(state.view))&&p.actual_coverage.withheld_average_entities)warnings.push(`${p.actual_coverage.withheld_average_entities} season denominators are withheld because unlinked participation could add an appearance. Unknown does not mean G=0.`);$('warning').textContent=warnings.join(' ');$('warning').hidden=!warnings.length;
 }
-function details(p){$('dialog-title').textContent=p.name;const body=$('dialog-body');body.replaceChildren();const facts=node('dl');const append=(k,v)=>{facts.append(node('dt',k),node('dd',v??'Unknown'));};append('Historical team / position',`${p.team} / ${p.position}`);append('Permanent player ID',p.entity_id);append('Profile connection',identityLabel(p));append('Identity method',p.match_method);if(p.universal_mapping){append('Universal mapping generation',p.universal_mapping.generation);append('Provider mapping verification',p.universal_mapping.bindings.map(b=>`${b.source}: ${b.verification_status}`).join(' · '));}append('Biography method',p.biography_match_method||p.match_method);append('Experience entering '+state.season,p.season_experience?.value===null||p.season_experience?.value===undefined?'Unknown':String(p.season_experience.value));append('Experience convention',data.experience_policy);append('Profile generation',data.profile_generation);append('Profile as-of',data.profile_as_of);for(const field of ['college','birthplace','draft_round','age']){const f=p.biography?.[field];append(field.replaceAll('_',' '),f?.value===null||f?.value===undefined?`Unknown (${f?.status||'unavailable'})`:String(f.value));}if(p.projection!==undefined){append('Original unrounded projected PPR',p.projection);append('FantasyPros rankings-page R2P',p.source_points[0]);append('Draft Sharks 3D projected points',p.source_points[1]);append('Yahoo projected points','Not supplied; ranks only');const ids=['FantasyPros','Draft Sharks','Yahoo Fantasy'].map(s=>`${s}: ${p.original?.[s+' Player ID']||'unavailable'}`).join(' · ');append('Published provider IDs',ids);}const a=actual(p);if(a){append('Authenticated games',a.games===null?`Unknown; ${a.known_games} confirmed`:String(a.games));append('Season actual PPR',a.totals.fpts);}append('Lookup bundle',data.lookup_bundle);append('Evidence references',p.evidence?.join(', ')||'Authenticated Weekly Performance entity registry and exact-score ledger');body.append(facts);$('player-dialog').showModal();}
+function details(p){$('dialog-title').textContent=p.name;const body=$('dialog-body');body.replaceChildren();const facts=node('dl');const append=(k,v)=>{facts.append(node('dt',k),node('dd',v??'Unknown'));};append('Historical team / position',`${p.team} / ${p.position}`);append('Permanent player ID',p.entity_id);append('Profile connection',identityLabel(p));append('Identity method',p.match_method);if(p.universal_mapping){append('Universal mapping generation',p.universal_mapping.generation);append('Provider mapping verification',p.universal_mapping.bindings.map(b=>`${b.source}: ${b.verification_status}`).join(' · '));}append('Biography method',p.biography_match_method||p.match_method);append('Experience entering '+state.season,p.season_experience?.value===null||p.season_experience?.value===undefined?'Unknown':String(p.season_experience.value));append('Experience convention',data.experience_policy);append('Profile generation',data.profile_generation);append('Profile as-of',data.profile_as_of);for(const field of ['college','birthplace','draft_round','age']){const f=p.biography?.[field];append(field.replaceAll('_',' '),f?.value===null||f?.value===undefined?`Unknown (${f?.status||'unavailable'})`:String(f.value));}if(historicalReplay){append('Observed points/game',p.projection);append('GSIS identifier',p.gsis_id);}else if(p.projection!==undefined){append('Original unrounded projected PPR',p.projection);append('FantasyPros rankings-page R2P',p.source_points[0]);append('Draft Sharks 3D projected points',p.source_points[1]);append('Yahoo projected points','Not supplied; ranks only');const ids=['FantasyPros','Draft Sharks','Yahoo Fantasy'].map(s=>`${s}: ${p.original?.[s+' Player ID']||'unavailable'}`).join(' · ');append('Published provider IDs',ids);}const a=actual(p);if(a){append('Authenticated games',a.games===null?`Unknown; ${a.known_games} confirmed`:String(a.games));append(historicalReplay?'Sample scoring total':'Season actual PPR',a.totals.fpts);}append('Lookup bundle',data.lookup_bundle);append('Evidence references',p.evidence?.join(', ')||'Authenticated Weekly Performance entity registry and exact-score ledger');body.append(facts);$('player-dialog').showModal();}
 function resetSort(){state.sort='rank';state.direction=1;}
 function changePeriod(){state.season=Number($('season').value);state.week=Number($('week').value);resetSort();updateSelections();render();}
 $('season').append(option(data.season,data.season));for(const week of data.weeks)$('week').append(option(week,'Week '+String(week).padStart(2,'0')));$('week').value=state.week;
@@ -1929,6 +1950,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
 
 /* Extend the pinned Revision 8 template without changing its historical assets. */
 (() => {
+  if(historicalReplay)return;
   const originalColumns = columns;
   columns = function () {
     const result = originalColumns();
@@ -2005,7 +2027,8 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
   function svgNode(tag,attrs={},text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;}
   // Display-only policy over immutable published rows. No objects in data are mutated.
   const policy={"version":"v3-display-1-provisional","focus_caps":{"QB":20,"RB":40,"WR":50,"TE":20,"FLEX":75},"display_thresholds":{"QB":[20.5,18,17],"RB":[17,14,10],"WR":[17,14,11],"TE":[15,11,9.5],"FLEX":[17,14,12]},"chart_thresholds":{"QB":[24,18,12],"RB":[20,12,6],"WR":[20,12,6],"TE":[16,10,5]},"tier_labels":{"A":"Elite / Strongest Starts","B":"Strong Starts","C":"Viable Weekly Starters","D":"Riskier / Fringe Starts","F":"Beyond Focus"},"tier_colors":{"A":"#007d79","B":"#376da0","C":"#916116","D":"#9f5147","F":"#596a7e"},"chart_colors":{"excellent":"#218548","solid":"#e6be28","below":"#df791f","poor":"#c5483e"},"scope":"Provisional presentation bands only. No calibrated prediction, adjusted rank, injury judgment or change to saved consensus grades.","ties":"Include every original rank <= the focus cap, including all players sharing a cutoff rank. Score-band thresholds are inclusive and use unrounded saved projections, so exact-score ties stay together.","flex":"Top 75 original FLEX ranks, provisionally reduced from the existing 100-row Tier pool. No positional quota. Deduplicate permanent identities after authentic ordering, retaining the first source-ordered occurrence. Historical chart thresholds use each player's actual RB/WR/TE position.","beyond_focus":"Every remaining eligible ranked player is accessible in collapsed F, including rows beyond the old Tier caps. F is an access category, not a poor-performance grade. Unranked/ineligible rows remain available in the original List controls."};
-  const tierLabels=policy.tier_labels;
+  const rankBands=[10,20,30];
+  const tierLabels=historicalReplay?{A:'Ranks 1–10',B:'Ranks 11–20',C:'Ranks 21–30',D:'Ranks 31–40',F:'Ranks 41 and later'}:policy.tier_labels;
   let beyondOpen=false;
   function displayPool(){
     const rows=period().players.filter(p=>matchesPosition(p)&&p.eligible&&p.projection!==null&&p.projection!==undefined&&Number.isFinite(Number(p.projection))&&projectedRank(p)!==null&&projectedRank(p)!==undefined);
@@ -2013,6 +2036,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     return state.position==='FLEX'?unique(rows):rows;
   }
   function displayTier(p,position=state.position){
+    if(historicalReplay){const rank=projectedRank(p);return rank<=rankBands[0]?'A':rank<=rankBands[1]?'B':rank<=rankBands[2]?'C':rank<=40?'D':'F';}
     if(['K','DST'].includes(position))return p.grades[position];
     if(projectedRank(p)>policy.focus_caps[position])return 'F';
     const score=Number(p.projection),bounds=policy.display_thresholds[position];
@@ -2027,6 +2051,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     if(interaction.metrics.length&&selectedPlayers().length===1){adjacent.style.top='8px';const available=Math.max(180,innerHeight-Math.max(8,adjacent.getBoundingClientRect().top)-10);const value=Math.floor(available)+'px';if(adjacent.style.getPropertyValue('--v61-panel-space')!==value)adjacent.style.setProperty('--v61-panel-space',value);}
   }
   function showTierGuide(){
+    if(historicalReplay){const body=$('grade-dialog-body');body.replaceChildren(node('p','Groups show ranks 1–10, 11–20, 21–30, 31–40 and 41 onward. They group observed averages by rank and carry no lineup or prediction grade.'));$('grade-dialog-title').textContent='Historical rank bands';$('grade-dialog').showModal();return;}
     if(['K','DST'].includes(state.position)){showGradeLegend();return;}
     if(!enhanced()){showGradeLegend();return;}
     hideMetricTooltip();const body=$('grade-dialog-body');body.replaceChildren();$('grade-dialog-title').textContent=state.position+' · Weekly tier guide';
@@ -2300,7 +2325,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
   }
   function broadcastStats(p,e){
     const c=clarityFor(p,e),s=c?e.stats:{},grid=node('div',undefined,'mv-primary-stats v64-tile-grid');
-    grid.append(broadcastTile(p,'projection',number(p.projection,2),'Projected PPR','projection'),broadcastTile(p,'recent',number(s.recent_ppr),'Recent actual PPR /game','measured'));
+    grid.append(broadcastTile(p,'projection',number(p.projection,2),historicalMetric,'projection'),broadcastTile(p,'recent',number(s.recent_ppr),'Recent actual PPR /game','measured'));
     const primary=p.position==='QB'?['pass_attempts','passing_yards','carries','rush_yards']:p.position==='RB'?['carries','targets','snaps','target_share']:['targets','receptions','target_share','snaps'];
     const all=p.position==='QB'?['pass_attempts','passing_yards','rush_yards','carries']:p.position==='RB'?['carries','targets','receptions','snaps','target_share']:['targets','target_share','receptions','snaps',...(s.carries>0?['carries']:[])];
     const value=id=>['snaps','target_share'].includes(id)?percent(s[id]):number(s[id]);
@@ -2312,7 +2337,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
   }
   function broadcastSpecialStats(p){
     const a=specialEvidence(p)?.actual,grid=node('div',undefined,'mv-primary-stats v64-tile-grid');
-    grid.append(broadcastTile(p,'projection',number(p.projection,2),'Projected fantasy points','projection'),broadcastTile(p,'recent',number(a?.averages?.fpts),'Season actual FP /game','measured'));
+    grid.append(broadcastTile(p,'projection',number(p.projection,2),historicalMetric,'projection'),broadcastTile(p,'recent',number(a?.averages?.fpts),'Season actual FP /game','measured'));
     const fields=p.position==='K'?[['fg','FG made'],['fga','FG attempted'],['pat','Extra points made'],['pata','Extra points attempted'],['fg_under_40','FG made · under 40 yd'],['fg_40_49','FG made · 40–49 yd'],['fg_50_plus','FG made · 50+ yd']]:[['sacks','Sacks'],['interceptions','Interceptions'],['fumble_recoveries','Fumble recoveries'],['points_allowed','Charged points allowed'],['defensive_touchdowns','Defensive TDs'],['special_teams_touchdowns','Special teams TDs'],['blocked_kicks','Blocked kicks'],['safeties','Safeties']];
     const secondary=node('div',undefined,'v61-usage v64-secondary v62-special-stats');let placed=0;
     for(const [id,title] of fields){if(a?.totals?.[id]==null)continue;const value=number(a.totals[id],0);if(placed++<4)grid.append(broadcastTile(p,id,value,title+' · season'));else{const tile=node('div',undefined,'v61-usage-stat');tile.dataset.stat=id;tile.append(node('span',title+' · season'),node('strong',value));secondary.append(tile);}}
@@ -2352,7 +2377,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     const grid=node('div',undefined,'sp65-stats');grid.setAttribute('aria-label',p.position+' performance and position-specific statistics');
     const fields=new Map();[...primary.children].forEach((old,i)=>fields.set(i===0?'projection':i===1?'recent':old.dataset.stat,{value:old.querySelector('strong,button').textContent,label:old.querySelector('span').textContent}));for(const old of secondary.children)fields.set(old.dataset.stat,{value:old.querySelector('strong,button').textContent,label:old.querySelector('span').textContent});
     const ids=special?[...primary.children].map((x,i)=>i===0?'projection':i===1?'recent':x.dataset.stat):p.position==='QB'?['projection','recent','pass_attempts','passing_yards','carries','rush_yards']:['projection','recent','targets','receptions',...(fields.has('carries')?['carries']:[]),'snaps','target_share'];
-    const labels={projection:special?'Projected FP':'Projected PPR',recent:special?'Season actual FP/G':'Recent actual PPR/G',pass_attempts:'Pass attempts/G',passing_yards:'Pass yards/G',carries:p.position==='QB'?'Rush attempts/G':'Carries/G',rush_yards:'Rush yards/G',targets:'Targets/G',receptions:'Receptions/G',snaps:'Snap share',target_share:'Team target share'};
+    const labels={projection:historicalReplay?historicalMetric:special?'Projected FP':'Projected PPR',recent:special?'Season actual FP/G':'Recent actual PPR/G',pass_attempts:'Pass attempts/G',passing_yards:'Pass yards/G',carries:p.position==='QB'?'Rush attempts/G':'Carries/G',rush_yards:'Rush yards/G',targets:'Targets/G',receptions:'Receptions/G',snaps:'Snap share',target_share:'Team target share'};
     for(const id of ids){
       const field=fields.get(id);if(!field)continue;const tile=sp65Metric(p,id,field.value,labels[id]||field.label);
       // Same card geometry and existing true-position actual / navigation-tier colors.
@@ -2435,7 +2460,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     const fields=new Map();
     [...primary.children].forEach((old,i)=>fields.set(i===0?'projection':i===1?'recent':old.dataset.stat,{value:old.querySelector('strong,button').textContent,label:old.querySelector('span').textContent}));
     for(const old of secondary.children)fields.set(old.dataset.stat,{value:old.querySelector('strong,button').textContent,label:old.querySelector('span').textContent});
-    for(const [id,label] of [['projection','Projected PPR'],['recent','Recent actual PPR/G'],['carries','Carries/G'],['targets','Targets/G'],['receptions','Receptions/G'],['snaps','Snap share'],['target_share','Team target share']]){
+    for(const [id,label] of [['projection',historicalMetric],['recent','Recent actual PPR/G'],['carries','Carries/G'],['targets','Targets/G'],['receptions','Receptions/G'],['snaps','Snap share'],['target_share','Team target share']]){
       const tile=sp65Metric(p,id,fields.get(id).value,label);
       if(id==='projection'){const grade=displayTier(p);tile.classList.add('sp65-projection');tile.dataset.tier=grade;tile.style.setProperty('--sp67-accent',tones[grade]||'#526c79');tile.title=`Existing display tier ${grade}; not a probability of success.`;}
       if(id==='recent'){tile.classList.add('sp65-actual');const value=c?e.stats.recent_ppr:null,band=value!=null&&policy.chart_thresholds[p.position]?performanceBand(value,p.position):'neutral';tile.dataset.band=band;tile.style.setProperty('--sp67-accent',performanceColors[band]||'#526c79');tile.style.setProperty('--sp67-value',({solid:'#826400',below:'#a65513',poor:'#ad3430'})[band]||performanceColors[band]||'#526c79');tile.title=`Existing ${p.position} actual PPR benchmark: ${band}. Historical average, not a forecast; bands remain provisional.`;}
@@ -2543,7 +2568,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     const e=specialEvidence(p),a=e?.actual,through=actualCutoff();
     box.classList.add('v62-special');
     box.append(node('p',a?`Weeks 1–${through} · ${a.games==null?a.known_games+' confirmed games; average withheld':sampleText(a.games)}`:'Authenticated history unavailable for this reporting period.','v61-controls'));
-    const summary=node('div',undefined,'mv-primary-stats');summary.append(stat(number(p.projection,2),'Projected fantasy points','projection'),stat(number(a?.averages?.fpts),'Season actual FP /game','measured'));box.append(summary);
+    const summary=node('div',undefined,'mv-primary-stats');summary.append(stat(number(p.projection,2),historicalMetric,'projection'),stat(number(a?.averages?.fpts),'Season actual FP /game','measured'));box.append(summary);
     box.append(node('h3',`Season totals · through W${through}`,'v62-section-title'));
     const grid=node('div',undefined,'v61-usage v62-special-stats');
     const fields=p.position==='K'?[['fg','Field goals made'],['fga','Field goals attempted'],['pat','Extra points made'],['pata','Extra points attempted'],['fg_under_40','FG made · under 40 yd'],['fg_40_49','FG made · 40–49 yd'],['fg_50_plus','FG made · 50+ yd']]:[['sacks','Sacks'],['interceptions','Interceptions'],['fumble_recoveries','Fumble recoveries'],['defensive_touchdowns','Defensive TDs'],['special_teams_touchdowns','Special teams TDs'],['blocked_kicks','Blocked kicks'],['safeties','Safeties'],['points_allowed','Charged points allowed']];
@@ -2559,7 +2584,7 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
   function renderAnalysis(p,e){
     const target=$('tier-analysis'),special=specialEvidence(p),s=e?.stats||{},d=e?.defense;
     const heading=node('div',undefined,'v62-analyst-heading');heading.append(label('FFP ANALYST · EVIDENCE BRIEF'),node('h2','The Case for '+p.name));
-    const rankText=`${p.position}${p.pos_rank??'—'} in the published consensus · ${format(p.projection,2)} projected ${special?'fantasy points':'PPR'}.`;
+    const rankText=historicalReplay?`${p.position}${p.pos_rank} by observed game scoring.`:`${p.position}${p.pos_rank??'—'} in the published consensus · ${format(p.projection,2)} projected ${special?'fantasy points':'PPR'}.`;
     heading.append(node('p',rankText,'v62-takeaway'));target.append(heading);
     const support=[],cautions=[];
     if(special){
@@ -2620,14 +2645,14 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     const counts={S:0,'A+':0,A:0,B:0,C:0,D:0,F:0};for(const p of pool)counts[displayTier(p)]++;
     function section(grade,group){
       const s=node('section',undefined,'mv-tier-section');s.dataset.grade=grade;s.style.setProperty('--mv-tone',tones[grade]||data.grades.colors[grade]);s.style.setProperty('--v3-count',group.length);s.setAttribute('aria-label',`Tier ${grade}, ${tierLabels[grade]||'Saved projection grade'}, ${group.length} players`);
-      const rail=node('h3',undefined,'mv-tier-rail');rail.title=tierLabels[grade]||'Saved projection grade';rail.append(node('small','TIER'),node('strong',grade),node('span',group.length));
+      const rail=node('h3',undefined,'mv-tier-rail');rail.title=tierLabels[grade]||'Saved projection grade';rail.append(node('small','TIER'),node('strong',historicalReplay?tierLabels[grade].replace('Ranks ',''):grade),node('span',group.length));
       const grid=node('div',undefined,'mv-card-grid');group.forEach(p=>grid.append(card(p)));s.append(rail,grid);return s;
     }
     for(const grade of (['K','DST'].includes(state.position)?['S','A+','A','B','C','D']:sequence)){const group=visible.filter(p=>displayTier(p)===grade);if(group.length)target.append(section(grade,group));}
     const extra=visible.filter(p=>displayTier(p)==='F');
     if(counts.F){
       const fold=node('details',undefined,'v3-beyond');fold.open=beyondOpen;
-      const summary=node('summary');summary.append(node('b','F'),node('span','Beyond Focus'),node('small',`${extra.length===counts.F?counts.F:extra.length+' of '+counts.F} additional players`),node('span','Expand','v3-fold-action'));
+      const summary=node('summary');summary.append(node('b',historicalReplay?'41+':'F'),node('span',historicalReplay?'More ranks':'Beyond Focus'),node('small',`${extra.length===counts.F?counts.F:extra.length+' of '+counts.F} additional players`),node('span','Expand','v3-fold-action'));
       fold.append(summary,node('p','Outside the focus range. Original ranks and profiles remain available.','v3-beyond-note'));
       if(extra.length)fold.append(section('F',extra));else fold.append(node('p','No Beyond Focus players match the shared filters.','mv-empty'));
       fold.addEventListener('toggle',()=>{beyondOpen=fold.open;summary.querySelector('.v3-fold-action').textContent=fold.open?'Collapse':'Expand';});target.append(fold);
@@ -2658,7 +2683,8 @@ window.denPresentation={state:presentation,enter:enterPresentation,exit:exitPres
     $('tier-stat-legend').hidden=makeover||!tier;
     $('tier-order-note').textContent=state.position==='FLEX'?'FLEX ranks · RB / WR / TE':'Consensus PPR ranks';
     if(makeover){$('board-title').textContent=`${state.position} · ${state.season} Week ${state.week} ${['K','DST'].includes(state.position)?'Fantasy Point':'PPR'} Rankings`;$('context').textContent=`Top ${policy.focus_caps[state.position]??data.grades.caps[state.position]} focus · shared ranks stay together · full pool in Beyond Focus`;$('tier-focus-title').textContent=`${state.season} WEEK ${state.week} · ${state.position} ${['K','DST'].includes(state.position)?'FANTASY POINT':'PPR'} RANKINGS`;}
-    if(makeover){const pool=displayPool(),visible=pool.filter(passes),n=pool.filter(p=>displayTier(p)!=='F').length;$('summary').textContent=`${n} in focus · ${pool.length-n} beyond`;$('tier-grade-legend').textContent='Tier guide';$('warning').hidden=!['K','DST'].includes(state.position);$('board-kicker').textContent='WEEKLY START / SIT';}else $('tier-grade-legend').textContent='Grade Legend';
+    if(makeover){const pool=displayPool(),n=pool.filter(p=>displayTier(p)!=='F').length;$('summary').textContent=`${n} in focus · ${pool.length-n} beyond`;$('tier-grade-legend').textContent='Tier guide';$('warning').hidden=historicalReplay?state.position!=='DST':!['K','DST'].includes(state.position);$('board-kicker').textContent=historicalReplay?'INDEPENDENT HISTORICAL PERFORMANCE':'WEEKLY START / SIT';}else $('tier-grade-legend').textContent='Grade Legend';
+    if(makeover&&historicalReplay){$('context').textContent='Observed scoring over up to four completed appearances through Week 8. The bands group ranks.';$('tier-order-note').textContent='Observed points/game ranks';}
     markSelection();requestAnimationFrame(scrollSelected);
   };
   function switchLayout(tier){if(tier&&selection.key){const p=displayPool().find(p=>key(p)===selection.key);if(p&&displayTier(p)==='F')beyondOpen=true;}if(tier&&state.view!=='tiers'){listSort={sort:state.sort,direction:state.direction};state.view='tiers';}else if(!tier&&state.view==='tiers'){state.view='weekly';if(listSort)Object.assign(state,listSort);}$('view').value=state.view;render();}
@@ -4101,6 +4127,11 @@ window.addEventListener('load',()=>{
 .portfolio-evidence td,.portfolio-evidence th{min-width:0!important;width:auto!important;padding:.3rem;text-align:left;border-bottom:1px solid #cededb;font-size:12px;overflow-wrap:anywhere}
 .portfolio-evidence td:first-child,.portfolio-evidence th:first-child{width:32%!important}
 .competition69-panel:has(.portfolio-evidence) :is(.team69-sample,.nfl69-sample,.rz696-legend,.comp69-columns){display:none}
+.historical-replay>header>.portfolio-links{grid-column:1/-1;min-width:0}
+.historical-replay>header #edition{min-width:0;overflow-wrap:anywhere}
+.historical-replay :is(#unranked-label,#table-grade-legend,.sp65-zones,.sp65-matchups,.sp65-last,[data-stat=snaps],.sp69-grade-strip,.team69-sample,.nfl69-sample,.rz696-legend){display:none!important}
+.historical-replay .sp65-stat:is([data-stat=projection],[data-stat=recent]){--sp67-accent:#33556a!important;--sp67-value:#33556a!important}
+.historical-replay .sp65 :is(.sp65-legend,.sp65-grade-note,.sp65-opportunity-actions),.historical-replay .sp65-stat .sp69-actions{display:none!important}
 </style>
 <script id="portfolio-analysis" type="application/json">@@DATA:portfolio-analysis@@</script>
 <script>@@PORTFOLIO_SCRIPT@@</script>

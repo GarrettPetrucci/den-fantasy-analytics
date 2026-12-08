@@ -146,6 +146,9 @@ def export(folder):
         names[identifier] = row["player_display_name"]
         game = {"week":int(row["week"]), "game":gid,"team":club,"opp":opp,"position":pos,
                 "points":points,**workload,"team_targets":denom}
+        if pos != "K":
+            game.update(integers(row, ("passing_yards", "passing_tds", "passing_interceptions",
+                                       "rushing_yards", "receiving_yards", "receptions")))
         appearances[identifier].append(game)
         if game["week"] >= WEEK-4 and pos != "K":
             aggregate = defense[opp,pos]
@@ -163,18 +166,29 @@ def export(folder):
                 raise ValueError("Duplicate upcoming team")
             future[club] = {"opp":team(row[f"{other}_team"]), "side":side, "kickoff":kickoff(row).isoformat()}
     defensive_games = Counter(club for (gid,club) in all_teams if schedule[gid]["week"] >= WEEK-4)
-    people = []
+    people, chart_matches = [], []
     for identifier, rows in sorted(appearances.items()):
         if len(roster[identifier]) != 1:
             continue
         club, pos = next(iter(roster[identifier]))
         if pos not in POSITIONS or not names[identifier]:
             continue
-        history = sorted((row for row in rows if row["position"] == pos), key=lambda x:(x["week"],x["game"]))[-4:]
+        ordered = sorted((row for row in rows if row["position"] == pos), key=lambda x:(x["week"],x["game"]))
+        history = ordered[-4:]
         if not history:
             continue
         people.append({"id":identifier,"name":names[identifier],"team":club,"position":pos,
                        "history":history,"baseline":sum(row["points"] for row in history)/len(history)})
+        if pos == "K":
+            continue
+        for index, game in enumerate(ordered):
+            prior = [row for row in ordered[max(0, index-4):index] if row["week"] < game["week"]]
+            if game["week"] < WEEK-4 or len(prior) < 2:
+                continue
+            chart_matches.append({"player_id":identifier, "name":names[identifier], "position":pos,
+                "team":game["team"], "week":game["week"], "actual":game["points"],
+                "projected":sum(row["points"] for row in prior)/len(prior),
+                "reference":[{"week":row["week"], "points":row["points"]} for row in prior]})
     for pos, group in group_positions(people).items():
         give_ranks(group, "rank")
     give_ranks([p for p in people if p["position"] in FLEX], "flex_rank")
@@ -187,7 +201,8 @@ def export(folder):
             defense_output[club][pos] = {"games":n,"points":points/n,"targets":Decimal(targets)/n,"carries":Decimal(carries)/n}
     return scalar({"season":SEASON,"week":WEEK,"last_completed":WEEK-1, "first_kickoff":cutoff.isoformat(),
                    "sources":provenance,"license":CC_BY,"people":people,"next":future,
-                   "completed_games":dict(sorted(counts.items())), "defense":defense_output})
+                   "completed_games":dict(sorted(counts.items())), "defense":defense_output,
+                   "chart_matches":chart_matches})
 
 
 def group_positions(people):
