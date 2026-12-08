@@ -50,7 +50,11 @@ def dashboard(source):
         content, '["Publication verification", "data/fixture-run.json"],',
         f'["Synthetic build summary", "{SUMMARY}"],\n    ["GitHub repository", "{REPOSITORY}"],',
     )
-    return content.encode("utf-8")
+    return replace_once(
+        content, "</head>",
+        "<style>body>header>.portfolio-links{grid-column:1/-1;min-width:0}"
+        "body>header #edition{min-width:0;overflow-wrap:anywhere}</style></head>",
+    ).encode("utf-8")
 
 
 def validate_assets(assets):
