@@ -1,0 +1,47 @@
+name: Deploy synthetic portfolio demo
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: den-fantasy-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install demo dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Build the offline product
+        run: python -m product_demo.build
+      - name: Package reviewed public assets
+        run: python -m product_demo.pages
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

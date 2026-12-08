@@ -1,5 +1,7 @@
 # Den Fantasy Analytics
 
+**[Live Interactive Demo](https://garrettpetrucci.github.io/den-fantasy-analytics/)** · Portfolio Demonstration — Synthetic Data
+
 Den Fantasy helps fantasy football managers decide who to start, who might inherit an injured player's workload, and how a returning starter could change the depth chart. The unified dashboard brings together weekly Rankings, Wednesday and Saturday injury reports, player usage, and defensive matchups.
 
 This portfolio release runs the original unified dashboard shell and selected Python pipelines on **fictional data**. It includes an offline build and a manual Airflow fixture DAG. The private deployment runs the full provider acquisition, publication, and scheduled operations.
