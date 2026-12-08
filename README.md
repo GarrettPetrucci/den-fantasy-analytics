@@ -1,22 +1,25 @@
 # Den Fantasy Analytics
 
-**[Explore the product](https://garrettpetrucci.github.io/den-fantasy-analytics/)** · **[Explore the engineering](https://garrettpetrucci.github.io/den-fantasy-analytics/engineering/)**
+Den Fantasy combines weekly fantasy football rankings, injury analysis, player usage, and matchup evidence. The portfolio offers two independent experiences. The historical view uses real NFL data and an independent performance ranking. The complete interactive demo uses fictional data to exercise the original provider-consensus and Injury Intelligence workflows.
 
-Den Fantasy helps fantasy football managers decide who to start, who might inherit an injured player's workload, and how a returning starter could change the depth chart. The unified dashboard brings together weekly Rankings, Wednesday and Saturday injury reports, player usage, and defensive matchups.
+1. [Real Historical NFL Rankings](https://garrettpetrucci.github.io/den-fantasy-analytics/historical/)
+2. [Complete Interactive Rankings and Injuries Demo](https://garrettpetrucci.github.io/den-fantasy-analytics/)
+3. [Weekly Performance Charts](https://garrettpetrucci.github.io/den-fantasy-analytics/historical/charts.html)
+4. [Apache Airflow and PostgreSQL](https://garrettpetrucci.github.io/den-fantasy-analytics/engineering/#airflow)
+5. [Complete Engineering Walkthrough](https://garrettpetrucci.github.io/den-fantasy-analytics/engineering/)
 
-This portfolio release runs the original unified dashboard shell and selected Python pipelines on **fictional data**. It includes an offline build and a manual Airflow fixture DAG. The private deployment runs the full provider acquisition, publication, and scheduled operations.
+## Real Historical NFL Rankings
 
-The engineering walkthrough follows all 11 operations from provider capture, player identity and scoring through consensus, Injury Intelligence and independently versioned publication. It includes actual Airflow screenshots from a saved synthetic run, explains PostgreSQL metadata and WSL worker dispatch, and shows where historical AI and staged Analyst work fit. To preview it locally after the offline build, run `python -m product_demo.pages` and open `build/pages/engineering/index.html`.
+The 2026 Week 9 view ranks real players by average scoring across their last four qualifying completed appearances through Week 8. These are independent historical performance rankings based on eligible nflverse statistics and DEN Fantasy scoring. The FantasyPros and Draft Sharks consensus methodology is demonstrated separately in the complete synthetic product. [Open historical rankings](https://garrettpetrucci.github.io/den-fantasy-analytics/historical/) · [Historical methodology, eligibility, and attribution](docs/HISTORICAL_DEMO.md)
 
-## Engineering in one view
+![Historical Week 9 ranking board and observed player game log](docs/screenshots/historical-rankings.png)
 
-![DEN Fantasy architecture showing the source, transformation, and publication dependencies across all 11 operations](docs/screenshots/engineering-architecture.png)
+The [historical injury archive](https://garrettpetrucci.github.io/den-fantasy-analytics/historical/injuries.html) provides phase context and links to the official report. The [AFC West historical visuals](https://garrettpetrucci.github.io/den-fantasy-analytics/historical/afc-west.html) show observed football context. For injury classifications, beneficiary and return analysis, and supporting evidence, use the [complete demo](https://garrettpetrucci.github.io/den-fantasy-analytics/) and select **Injuries**.
 
-![Apache Airflow task graph for the successful seven-task synthetic fixture replay](engineering/assets/airflow-graph.png)
 
-The Airflow image shows the saved synthetic replay. [Production orchestration, PostgreSQL, and acceptance](docs/ARCHITECTURE.md#execution-and-recovery) are documented separately.
+## Complete Interactive Rankings and Injuries Demo
 
-## Product walkthrough
+**Synthetic data.** This demo opens the original unified dashboard and runs the genuine FantasyPros and Draft Sharks parsing, identity reconciliation, and consensus calculation against fictional inputs. [Open the complete interactive demo](https://garrettpetrucci.github.io/den-fantasy-analytics/).
 
 **Rankings.** Open a position or a player on the tier board to inspect the original consensus projection, fictional evidence behind the outlook, exact-week teammate and positional comparisons, and the defensive matchup. Use the chart links to explore all five fantasy positions.
 
@@ -26,6 +29,24 @@ The Airflow image shows the saved synthetic replay. [Production orchestration, P
 
 ![Den Fantasy Injuries tab with the fictional Saturday return case and its evidence](docs/screenshots/product-injuries.png)
 
+## Weekly Performance Charts
+
+Select a position and player to see actual fantasy points across recorded appearances. The historical charts include no projected series. The separate synthetic charts show the original matched-window comparison interaction using fictional inputs. [Historical charts](https://garrettpetrucci.github.io/den-fantasy-analytics/historical/charts.html) · [Synthetic charts](https://garrettpetrucci.github.io/den-fantasy-analytics/charts/)
+
+![Actual-only historical fantasy performance chart and its game-level data](docs/screenshots/historical-charts.png)
+
+## Apache Airflow and PostgreSQL
+
+The private platform uses Airflow for orchestration and PostgreSQL for run and task metadata. Football datasets and publication snapshots are file artifacts. The graph shows the successful synthetic replay in its isolated metadata store. [Airflow walkthrough](https://garrettpetrucci.github.io/den-fantasy-analytics/engineering/#airflow) · [Production architecture and acceptance](docs/ARCHITECTURE.md#execution-and-recovery) · [Runnable fixture DAG](orchestration/README.md)
+
+![Apache Airflow task graph for the successful seven-task synthetic fixture replay](engineering/assets/airflow-graph.png)
+
+## Complete Engineering Walkthrough
+
+Follow all 11 operations from provider capture through independent Rankings and Injuries publication. The walkthrough covers data quality, recovery, identity resolution, and the historical AI and staged Analyst work. [Open the engineering walkthrough](https://garrettpetrucci.github.io/den-fantasy-analytics/engineering/).
+
+![DEN Fantasy architecture showing the source, transformation, and publication dependencies across all 11 operations](docs/screenshots/engineering-architecture.png)
+
 ## Run the offline release
 
 Use Python 3.11 and a browser. Setup installs Pillow, Beautiful Soup, and Windows time-zone data. The demo uses local fixtures and requires no provider credentials, Airflow, or model.
@@ -34,9 +55,11 @@ Use Python 3.11 and a browser. Setup installs Pillow, Beautiful Soup, and Window
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m product_demo.build
+.\.venv\Scripts\python.exe -m product_demo.pages
+.\.venv\Scripts\python.exe -m historical_demo.build --site build/pages
 ~~~
 
-Open the printed HTML path. It defaults to `build/product-demo/den_fantasy.html`. Keep that folder together so the dashboard can open its associated outputs. Use `--output build/another-review` for a fresh replay. On Linux or macOS use `python3.11` to create the environment and `.venv/bin/python` for the last two commands.
+Open `build/pages/index.html` for the complete synthetic product or `build/pages/historical/index.html` for the historical rankings. Keep the Pages folder together. On Linux or macOS, create the environment with `python3.11` and use `.venv/bin/python` for the remaining commands.
 
 The [original smaller analytics demo](demo/build.py) remains available with `python -m demo.build`.
 
@@ -64,4 +87,4 @@ The release verifies the provider inputs and crosswalk, exercises independent Ra
 
 ## Data and license
 
-The project uses the [MIT License](LICENSE). All demo responses, player identities, evidence, and screenshots were authored or generated for this replay. The [source boundaries](docs/SOURCE_BOUNDARIES.md) describe provider handling and asset provenance. The existing [rankings artifact](https://github.com/GarrettPetrucci/weekly-ppr-consensus-rankings) and [Mini HQ project](https://github.com/GarrettPetrucci/mini-hq-python-orchestrator) remain separate.
+The project uses the [MIT License](LICENSE). The synthetic demo uses authored fictional responses, identities, and evidence. The historical data adaptation is attributed separately under CC BY 4.0. [Historical eligibility and attribution](docs/HISTORICAL_DEMO.md). The [source boundaries](docs/SOURCE_BOUNDARIES.md) describe provider handling and asset provenance. The existing [rankings artifact](https://github.com/GarrettPetrucci/weekly-ppr-consensus-rankings) and [Mini HQ project](https://github.com/GarrettPetrucci/mini-hq-python-orchestrator) remain separate.

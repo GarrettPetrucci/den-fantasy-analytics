@@ -27,7 +27,9 @@ jobs:
       - name: Build the offline product
         run: python -m product_demo.build
       - name: Package reviewed public assets
-        run: python -m product_demo.pages
+        run: |
+          python -m product_demo.pages
+          python -m historical_demo.build --site build/pages
       - uses: actions/upload-pages-artifact@v4
         with:
           path: build/pages
