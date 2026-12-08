@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEN Fantasy | Engineering walkthrough</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+<aside class="rail"><section>
+<div class="mark">DEN FANTASY</div><h2>Engineering walkthrough</h2>
+<nav aria-label="Walkthrough sections">
+<a href="#evolution">Background and evolution</a><a href="#architecture">System architecture</a><a href="#acquisition">Acquisition</a><a href="#identity">Player identity</a><a href="#statistics">Weekly statistics</a><a href="#consensus">Consensus rankings</a><a href="#injury">Injury Intelligence</a><a href="#analyst">Rankings Analyst and AI</a><a href="#airflow">Airflow and PostgreSQL</a><a href="#reliability">Reliability</a><a href="#cases">Engineering case studies</a><a href="#product">Product delivery</a><a href="#status">Verification and status</a>
+</nav><a class="go" href="../index.html">Explore the product</a>
+</section></aside>
+<main id="main">
+<header class="hero"><span class="kicker">Data engineering portfolio</span>
+<h1>How DEN Fantasy works</h1>
+<p class="intro">DEN Fantasy turns football feeds, weekly projections and injury reporting into a ranked player board, two weekly injury briefings and supporting visuals. The engineering work makes each result traceable to the inputs, game window and publication that produced it.</p>
+<div class="buttons"><a class="button" href="#architecture">Explore the engineering</a><a class="button ghost" href="../index.html">Explore the product</a><a class="button ghost" href="https://github.com/GarrettPetrucci/den-fantasy-analytics">GitHub repository</a></div>
+<div class="stats"><div><b>11</b><span>private operation contracts</span></div><div><b>7</b><span>canonical weekly nflverse feeds</span></div><div><b>160</b><span>automated tests at the published release</span></div></div>
+</header>
+
+<section class="block" id="evolution"><span class="kicker">Evolution</span><h2>From a lineup script to an orchestrated system</h2>
+<div class="columns">
+<div class="card"><h3>Python operations</h3><p>The first utility built the best full-PPR lineup from completed games. Consensus, target share and injuries shifted the question toward upcoming lineup choices. Reusing game, player and week evidence led to separate collection, identity, scoring and reporting contracts.</p></div>
+<div class="card"><h3>Mini HQ on Windows</h3><p>The Tkinter application tracked operations, freshness and execution history in SQLite, launched bounded Windows subprocesses and used writer leases. DEN Fantasy retired Mini HQ’s unattended writer after the Airflow cutover. Its separate portfolio and manual route remain part of the project history. <a href="https://github.com/GarrettPetrucci/mini-hq-python-orchestrator">Mini HQ</a></p></div>
+<div class="card"><h3>Airflow migration</h3><p>The migration began with a Windows bridge fixture, then replayed frozen scoring and shared statistics before allowing supervised publication. Airflow took on the calendar, dependencies and retries. The bridge kept the original Windows producer and its filesystem contracts.</p></div>
+<div class="card"><h3>PostgreSQL and host recovery</h3><p>The control plane moved from Airflow’s development SQLite store to PostgreSQL 16. Windows Task Scheduler launches a WSL supervisor, which waits for the database and manages Airflow services. File-based football artifacts retain their own transaction and rollback boundaries.</p></div>
+</div><p class="notes">Historical manual paths include the best-team and team target-share utilities and their graphics, plus an earlier static-site export and local sync. They describe how the project grew, and sit outside the current eleven-operation Airflow scope.</p></section>
+
+<section class="block" id="architecture"><span class="kicker">System architecture</span><h2>Three paths from source to publication</h2>
+<div class="diagram" aria-label="Data flow through all eleven operations">
+<h3>Data flow · arrows show input dependencies</h3>
+<div class="lane"><div class="node"><b>nflverse + ESPN</b>Retained CSV, gzip and JSON</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>2001 Scoring · 2002 Profiles</b>Game ledger and permanent identity</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>2006 Usage · 2007 Defense</b>Joint statistical generation</div></div>
+<div class="lane"><div class="node"><b>FantasyPros + Draft Sharks</b>Pregame ranking and projection captures</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>2003 Consensus</b>Schedule gates, crosswalk, ranks and projections</div><span class="arrow" aria-hidden="true">→</span><div class="node reader"><b>3001 Rankings · 3002 Charts</b>Scoring and statistics join the saved forecast</div></div>
+<div class="lane"><div class="node"><b>League, teams, ESPN, CBS + publishers</b>Wednesday and Saturday evidence</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>2004 Injury Data → 2005 Injury Stories</b>Admitted intake plus scoring, usage and consensus</div><span class="arrow" aria-hidden="true">→</span><div class="node reader"><b>3003 AFC West · 3004 Injuries</b>Both consume sealed same-phase stories; charts can use matched intake</div></div>
+<div class="lane"><div class="node reader"><b>3001 Rankings snapshot</b>Immutable view with period and hash</div><span class="arrow" aria-hidden="true">+</span><div class="node reader"><b>3004 Injuries snapshot</b>Independent phase-aware view</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>Unified dashboard</b>Publisher binds both hashes and checks the current pointer</div></div>
+<p class="caption">The dependency diagrams summarize read and publish contracts. A consumer can reuse an authenticated generation without rerunning its producer.</p>
+</div>
+<div class="table-scroll" tabindex="0" aria-label="Operation contracts"><table><thead><tr><th>Operation</th><th>Validation and artifact</th><th>Evidence in this showcase</th></tr></thead><tbody>
+<tr><td>2001 Weekly Performance</td><td>Final slate and cross-feed coverage → scoring ledger and position CSVs</td><td><a href="#statistics">PPR ledger and reconciliation</a></td></tr>
+<tr><td>2002 Player Profiles</td><td>Effective dates, provider evidence and conflict decisions → player master and crosswalk</td><td><a href="#identity">Identity join and hold</a></td></tr>
+<tr><td>2003 Consensus Rankings</td><td>Coverage, freshness, kickoff, reconciliation → versioned ranks and source comparisons</td><td><a href="#consensus">Provider values to PPR rank</a></td></tr>
+<tr><td>2004 Injury Data</td><td>Publisher, period, practice cells and case evidence → sealed intake</td><td><a href="#injury">Phase evidence</a></td></tr>
+<tr><td>2005 Injury Stories</td><td>Same-phase intake and qualified football context → factual story generation</td><td><a href="#injury">Beneficiary and contraction</a></td></tr>
+<tr><td>2006 Player Usage</td><td>Credited plays and participation → player-game opportunity</td><td><a href="#statistics">Usage denominator</a></td></tr>
+<tr><td>2007 Defensive Statistics</td><td>Game and opponent alignment → weekly and cumulative defense-position measures</td><td><a href="#statistics">Weighted rates</a></td></tr>
+<tr><td>3001 Rankings Dashboard</td><td>Crosswalk, consensus and observed comparisons → immutable Rankings view</td><td><a href="#product">Published product</a></td></tr>
+<tr><td>3002 Weekly Performance Charts</td><td>Matched samples, eligibility and time → accessible position charts</td><td><a href="../charts/index.html">Open charts</a></td></tr>
+<tr><td>3003 AFC West Visuals</td><td>Sealed phase stories and render validation → slide package</td><td><a href="../afc-west.html">Open gallery</a></td></tr>
+<tr><td>3004 Injury Dashboard</td><td>Verified phase and companion hash → immutable Injuries view and combined HTML</td><td><a href="#product">Independent publication</a></td></tr>
+</tbody></table></div></section>
+
+<section class="block" id="acquisition"><span class="kicker">Data acquisition</span><h2>Preserve the evidence before transforming it</h2>
+<p>Approved source responses are retained with retrieval time and a SHA-256 digest. The publisher’s observation time has its own meaning. A valid download can still fail a season, week, phase, freshness, coverage or authority check.</p>
+<div class="table-scroll" tabindex="0" aria-label="Provider contracts"><table><thead><tr><th>Source</th><th>Inputs and validation</th><th>Consumers</th></tr></thead><tbody>
+<tr><td>nflverse</td><td>Seven unauthenticated release routes. CSV and gzip readers validate receipts. Bounded retries re-enter the canonical route for a new signed redirect and reject incomplete bodies.</td><td>2001 results, team/player stats, plays and snaps; 2002 player and roster metadata; 2006/2007 opportunities and opponents</td></tr>
+<tr><td>ESPN</td><td>Roster and formation JSON. Team, season, structure and record IDs are checked. The roster capture preserves response and observation clocks. ESPN depth can back up a malformed or unavailable CBS chart.</td><td>2002 profiles and crosswalk; 2004 roster status and roles</td></tr>
+<tr><td>FantasyPros</td><td>Weekly position pages over HTTP. Parse embedded ranking JSON and rankings-page R2P; check period, freshness, position and duplicates.</td><td>2003 competition ranks and projections</td></tr>
+<tr><td>Draft Sharks</td><td>Weekly position HTML tables. Parse 3D Proj and separately retain DS Proj; verify schema and period before admission.</td><td>2003 competition ranks, projections and source comparisons</td></tr>
+<tr><td>Official NFL</td><td>Season/week league report over HTTPS. Check listed matchup units, distinguish unpublished tables, and keep practice and game designation separate.</td><td>2004 official status and phase evidence</td></tr>
+<tr><td>Official team practice</td><td>Configured club HTTPS pages. Require verified reporting team and explicit dated practice cells. Archived retention and original retrieval have distinct clocks.</td><td>2004 practice history; 2005 phase interpretation</td></tr>
+<tr><td>CBS</td><td>League injury HTML with per-team fallback, plus team depth HTML. Validate season, club, columns, injury rows and rank continuity.</td><td>2004 corroboration and roster depth</td></tr>
+<tr><td>Supplementary reporting</td><td>Publisher feeds, recap links and article bodies. Qualify publisher and redirect, timestamp and verbatim quotes. Unqualified or subscription-only content is held.</td><td>2005 narrative evidence and disputed claims</td></tr>
+</tbody></table></div>
+<details><summary>Worked example · HTTP record to dated football evidence</summary>
+<p>A fixture supplies an authored ESPN-shaped roster response through the same parser contract. Its source player ID and position are extracted before the record can contribute to identity or depth context.</p>
+<pre>{"team":{"abbreviation":"DEN"},"athletes":[{"items":[
+  {"id":"80101","displayName":"Milo Traverse","position":{"abbreviation":"RB"}}
+]}]}
+                ↓ JSON parse and team/season checks
+team DEN · position RB · namespace espn_athlete · source ID 80101
+                ↓ qualified crosswalk
+an internal UUID joins the retained source record to scoring and projections</pre>
+<p>The abbreviated JSON illustrates the schema. The full fixture also carries the season, response status and roster designation. Demo transports are injected and contain fictional response documents. Private provider configurations and network/authorization state are separate.</p></details>
+<p><a href="source-map.html#source-data">Inspect acquisition and identity code</a></p>
+</section>
+
+<section class="block" id="identity"><span class="kicker">Identity and data modeling</span><h2>One athlete across time and providers</h2>
+<p>The platform uses a permanent UUID for player-linked joins. GSIS, ESPN, FantasyPros and Draft Sharks each have their own namespace. The identity ledger records evidence and scope. Roster assignments can change by effective date. A different team, jersey or corroborated position is recorded as an observation rather than making a new athlete.</p>
+<div class="columns">
+<div class="card"><h3>Fictional reconciliation</h3><p>The fixture pairs Milo Traverse’s nflverse and ESPN IDs using matching roster context. It binds FantasyPros ID <code>90101</code> and Draft Sharks ID <code>95101</code> to the same fictional UUID. The consensus merge confirms both grouped IDs resolve to one entity before accepting that exact group.</p></div>
+<div class="card"><h3>When the system holds</h3><p>Two players can share a name and position. A conflicting provider ID, ambiguous same-name match, stale roster or overlapping binding is held or quarantined. Time-qualified official roster or transaction evidence can change current assignment while preserving the permanent identity and prior observations.</p></div>
+</div>
+<div class="table-scroll" tabindex="0" aria-label="Dataset grain"><table><thead><tr><th>Dataset</th><th>Grain and key</th></tr></thead><tbody><tr><td>Identity registry</td><td>Permanent entity UUID; provider namespace and ID bind within qualified scope</td></tr><tr><td>Roster and profile observations</td><td>Entity and provider observation timestamp with team, jersey, position and field provenance</td></tr><tr><td>Scoring and usage</td><td>Player or defense unit × game; team and game ID anchor player usage</td></tr><tr><td>Defense versus position</td><td>Defending team × offensive position × game, then eligible period aggregates</td></tr><tr><td>Consensus and injury</td><td>Entity × position × reporting period; injury episode × phase with cited facts</td></tr></tbody></table></div>
+</section>
+
+<section class="block" id="statistics"><span class="kicker">Weekly statistical processing</span><h2>Scoring, opportunity and opponent context</h2>
+<p>The scoring adapter reconciles weekly data and structured play events. The PPR ledger retains each component. Usage combines credited targets and carries with eligible participation and snap evidence. Defense aggregates allowed offensive statistics by defending opponent and offensive position. Weekly and season-to-date views retain their denominators and approved game windows.</p>
+<div class="columns">
+<div class="card"><h3>Scoring and opportunity</h3><p>In the scoring rules, 5 catches for 52 yards and one receiving touchdown contribute 5 + 5.2 + 6 = <b>16.2 PPR</b>. A receiver with 7 of 28 eligible team targets has <b>25% target share</b>. A missed or unavailable observation stays distinct from an observed zero.</p></div>
+<div class="card"><h3>Weighted defense rates</h3><p>For two fictional games with 10 yards on 2 opportunities and 30 yards on 3, aggregate yards per opportunity is <b>40 ÷ 5 = 8</b>. The production contract groups additive counts before applying denominators. This prevents a small sample from weighing as much as a larger one.</p></div>
+</div>
+<p class="notes">Observed usage and points support exact-window player comparisons and past role evidence. Defensive matchup context is bounded to completed games and the upcoming opponent. The portfolio’s chart view deliberately compares several earlier fictional games against one reference projection.</p>
+</section>
+
+<section class="block" id="consensus"><span class="kicker">Consensus methodology</span><h2>Keep ranks, projections and provenance distinct</h2>
+<p>The provider collection period closes ahead of kickoff. The loader verifies freshness, completeness and scoring metadata, resolves duplicates and joins position-specific identity groups. The native PPR RK calculation uses FantasyPros R2P and Draft Sharks 3D Proj. DS Proj is available in a separate rank and source field. PPR order and FLEX are derived after the admitted projections are combined.</p>
+<div class="table-scroll" tabindex="0" aria-label="Synthetic consensus example"><table><thead><tr><th>Fixture player</th><th>FantasyPros R2P</th><th>Draft Sharks 3D Proj</th><th>Result</th></tr></thead><tbody><tr><td>Milo Traverse · RB · Week 4</td><td>21.0 · ID 90101</td><td>22.2 · ID 95101</td><td><b>21.6 points, RB1</b> · 2 contributing sources · spread 1.2</td></tr></tbody></table></div>
+<p>The released fixture produces 72 entries. An individual missing row can retain a named single-source result when qualified. Whole-source absence holds the combined release. The comparison CSV preserves provider fields and the fixture flags unverified provider scoring compatibility. Finished outputs retain consensus, provider and FLEX records for the next dashboard candidate. <a href="../data/consensus/source_comparison.csv">Open synthetic source comparison</a> · <a href="source-map.html#statistics">Inspect statistical and consensus code</a></p>
+</section>
+
+<section class="block" id="injury"><span class="kicker">Injury Intelligence</span><h2>Separate the status from the fantasy decision</h2>
+<div class="diagram" aria-label="Injury Intelligence workflow"><div class="lane"><div class="node"><b>Capture and qualify</b>League + team phase, roster, depth, dated article sources</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>Bind the case</b>Verified identity, episode, status and explicitly observed practices</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>Test football evidence</b>Role, past usage, teammate context and qualified forecasts</div><span class="arrow" aria-hidden="true">→</span><div class="node reader"><b>Publish factual story</b>Separate observations and inferences, cite retained evidence</div></div></div>
+<div class="columns">
+<div class="card"><h3>Wednesday · conditional replacement</h3><p>Fictional starter Milo Traverse is DNP. The ESPN-shaped depth chart lists him RB1 and Avery Switchback RB2. A retained fictional earlier absence and the associated workload support Avery as a direct candidate if Milo sits. A practice status gives availability evidence, while the proposed role remains conditional.</p></div>
+<div class="card"><h3>Saturday · opportunity contraction</h3><p>The team report adds DNP → LP → FP and the league report carries no game designation. The same starter, backup and temporary role evidence are retained. The fixture compares a 22.4-point reference with an 18.4-point forecast. The return gate admits possible contraction because the prior absence, current official status and temporary role support the inference. The two figures are authored fixture values.</p></div>
+</div>
+<details open><summary>Source documents, qualification and normalized evidence</summary>
+<p>These are short excerpts from the generated fictional inputs. The league HTML parser checks season, reporting week and matchup structure. The team parser checks configured club ownership and reads explicitly dated practice cells. The as-of merge admits observations available by the phase cutoff. ESPN-shaped roster and depth data qualify by team, season and player identity before the adapter binds Milo Traverse and Avery Switchback to their fixture entities.</p>
+<div class="table-scroll" tabindex="0" aria-label="Fictional source evidence"><table><thead><tr><th>Source receipt</th><th>Literal source excerpt</th><th>Normalized evidence</th></tr></thead><tbody>
+<tr><td><code>fixture-nfl-wednesday</code></td><td>“Milo Traverse” · “RB” · “Ankle” · “Did Not Participate In Practice” · empty game-status cell</td><td>DEN RB, ankle, <code>DNP</code>; game designation empty. The dashboard shows “Practice only.”</td></tr>
+<tr><td><code>fixture-nfl-saturday</code> and <code>fixture-team-saturday</code></td><td>League row says “Full Participation in Practice.” The team row has “DNP”, “LP”, “FP” under Wed, Thu and Fri, and an empty game-status cell.</td><td>DEN RB, ankle, <code>FP</code>; <code>No Game Designation</code> in the Saturday league context. Dated team observations remain separate from the league designation.</td></tr>
+<tr><td><code>fixture-depth</code> and <code>fixture-absence</code></td><td><code>"week":3,"team":"DEN","starter":"Milo Traverse","participation":"inactive","replacement":"Avery Switchback"</code></td><td>The ESPN-shaped chart places Traverse at RB1 and Switchback at RB2. The separate fictional record binds the prior absence to the named replacement.</td></tr>
+<tr><td><code>fixture-editorial-wednesday</code> and <code>fixture-editorial-saturday</code></td><td>Authored claim values “Uncertain” and “Likely to dress.”</td><td>The narrative reconciler records a later expectation. The official status lane retains authority. These fixture values are supplied directly as claims.</td></tr>
+</tbody></table></div>
+<p>The private research path additionally qualifies publisher and article, rejects unsupported claims, checks literal quotations in fetched articles, and can use optional local Ollama. This replay uses authored league and team documents, a saved role record and directly supplied editorial values. It does not fetch articles, extract quotations from live reporting or invoke a model.</p></details>
+<details open><summary>Measured workload and candidate decisions</summary>
+<div class="table-scroll" tabindex="0" aria-label="Measured fictional workload by game"><table><thead><tr><th>Player</th><th>Week</th><th>Carries</th><th>Targets</th><th>PPR</th></tr></thead><tbody>
+<tr><td>Avery Switchback</td><td>1</td><td>19</td><td>10</td><td>18.5</td></tr>
+<tr><td>Avery Switchback</td><td>2</td><td>14</td><td>5</td><td>33.1</td></tr>
+<tr><td>Avery Switchback</td><td>3</td><td>15</td><td>6</td><td>18.9</td></tr>
+<tr><td><strong>Switchback average</strong></td><td>3 games</td><td><strong>16.0</strong></td><td><strong>7.0</strong></td><td><strong>23.5</strong></td></tr>
+<tr><td>Milo Traverse</td><td>1</td><td>15</td><td>6</td><td>13.1</td></tr>
+<tr><td>Milo Traverse</td><td>2</td><td>16</td><td>7</td><td>15.7</td></tr>
+<tr><td>Milo Traverse</td><td>3</td><td colspan="3">No observed game. The separate fixture records him inactive.</td></tr>
+</tbody></table></div>
+<p>These totals come from the synthetic scored game records. Switchback’s Week 3 carries are below his two-game pre-absence average of 16.5. The Saturday decision therefore uses the saved replacement role during the confirmed absence. It makes no claim that his measured carry volume increased.</p>
+<div class="table-scroll" tabindex="0" aria-label="Candidate gate outcomes"><table><thead><tr><th>Candidate and phase</th><th>Gate result</th><th>Why</th></tr></thead><tbody>
+<tr><td>Switchback · Wednesday</td><td>Admit conditional direct replacement</td><td>Active same-team RB2 behind the RB1; DNP leaves a conditional opening, the fixture supplies the role link, and 18.4 projected PPR clears the 8-point gate. The observed 16.0 carries per game enters candidate ordering.</td></tr>
+<tr><td>Same Wednesday input with the candidate’s team qualification removed</td><td>Reject · <code>DIFFERENT_TEAM</code></td><td>The original gate rejects a different-team candidate before ranking. This counterfactual checks the gate separately; the dashboard fixture supplies only Switchback.</td></tr>
+<tr><td>Switchback · Saturday</td><td>Admit possible contraction · <code>saved_role_during_confirmed_absence</code></td><td>The gate finds current clearance, a confirmed prior absence, a compatible and available RB2, and a sourced replacement role for the same episode and absence week. The authored 22.4 → 18.4 comparison meets the negative projection threshold. It corroborates eligibility without establishing causality.</td></tr>
+<tr><td>Same Saturday candidate without the sourced absence role</td><td>Reject · <code>NO_EPISODE_CAUSAL_EVIDENCE</code></td><td>The unchanged four-point projection drop cannot supply an episode-bound causal record. This counterfactual checks the gate independently of the dashboard.</td></tr>
+</tbody></table></div>
+<div class="columns"><div class="card"><h3>Fixture facts</h3><p>Dated practice, designation state, active roster status, depth ordering, the authored past absence, and completed-game workload are sourced observations within the fixture.</p></div><div class="card"><h3>Dashboard inference</h3><p><strong>Wednesday</strong> “If the starter misses the game, the saved RB2 could inherit a portion of the carries.”</p><p><strong>Saturday</strong> “22.4 to 18.4 projected PPR. The temporary replacement role may contract as the starter returns.”</p></div></div>
+</details>
+</section>
+
+<section class="block" id="analyst"><span class="kicker">Rankings Analyst and AI</span><h2>Evidence first, prose second</h2>
+<p>Rankings evidence pairs verified game and player IDs with scoring, usage, exact sample windows and same-position peers. Teammate comparisons use matched appearances. The dashboard’s defense panel uses the qualified opponent aggregate. The evidence catalog limits arguments to supported strengths, risks and outlooks. Thin samples fall back to qualified facts.</p>
+<div class="table-scroll" tabindex="0" aria-label="Historical AI experiments"><table><thead><tr><th>Approach</th><th>Verified scope and result</th></tr></thead><tbody>
+<tr><td>Historical V7</td><td>Local structured choices composed preapproved variants tied to fact IDs. Of 528 replayed entries, 386 admitted the selected arguments and 142 used fallbacks.</td></tr>
+<tr><td>Gemma writing pilot</td><td>Two cases passed formatting and failed substantive admission. Examples included mixing red-zone and goal-line samples and asserting unsupported efficiency. Verified wording was retained.</td></tr>
+<tr><td>GPT-OSS 20B / Qwen 3.5 9B</td><td>Eleven-case rubric pilot, means out of 10&#58; 7.3 GPT-OSS, 8.1 Qwen, 7.8 V7 and 8.1 deterministic Python. GPT-OSS timed out on an initial request; both models added runtime. Sample-specific comparison.</td></tr>
+<tr><td>Staged deterministic Python</td><td>377-entry archived shadow produced 315 validated cards and 62 fallbacks. Isolated Airflow replay checked 377 entries and sampled 24 cards. Fresh-period adoption remains pending.</td></tr>
+</tbody></table></div>
+<p>Local Ollama supported bounded, reproducible experiments without a hosted reasoning dependency. Validation checked returned IDs and variants against evidence and exact measured windows. Python matched the best average in the small pilot and offers predictable replay. Injury research applies a separate literal-claim and authority check. The public dashboard uses its existing fixture-based narrative and comparison adapter. <a href="source-map.html#injuries">Inspect injury and Analyst code</a></p>
+</section>
+
+<section class="block" id="airflow"><span class="kicker">Orchestration and persistence</span><h2>Airflow controls work. PostgreSQL records it.</h2>
+<div class="diagram" aria-label="Control path and orchestration metadata">
+<div class="lane"><div class="node"><b>Windows scheduled host</b>Boot/watchdog, duplicate prevention</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>WSL service supervisor</b>Airflow 3.4 and LocalExecutor</div><span class="arrow" aria-hidden="true">↔</span><div class="node meta"><b>PostgreSQL 16</b>DAG, run, task and scheduling metadata</div></div>
+<div class="lane"><div class="node"><b>Finite event + readiness</b>Original scheduled occurrence, bounded wait</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>Airflow writer pool + Windows lock</b>One writer; Windows subprocess receives scoped work</div><span class="arrow" aria-hidden="true">→</span><div class="node reader"><b>File artifacts + digest receipt</b>Immutable source/generation, pointer and readback</div></div>
+<p class="caption">Dependency sensors reschedule outside the writer slot. Windows workers own the existing football paths. PostgreSQL records orchestration state; storage for football data and publication versions is file-based.</p></div>
+<div class="columns"><div class="card"><h3>Weekly scoring and statistics</h3><p>An original scheduled occurrence probes slate readiness, then commits 2001 scoring. The shared 2006/2007 transaction binds that exact scored generation. Separate profiles and consensus workflows have their own acquisition clocks and receipts. The Rankings workflow waits for qualified inputs. Manual authority also has statistics-only recovery and a separately qualified terminal-week path.</p></div>
+<div class="card"><h3>Injury phases and views</h3><p>Independent 2004 intake can proceed while statistics are delayed. 2005 waits for that exact phase receipt and accepted football context inside a bounded window. 3003 and 3004 read the committed qualified story; 3002 has its own forward eligibility gate. The companion Rankings hash survives an Injuries update.</p></div></div>
+<p>Migration readback authenticated 18 DAGs, 65 finite occurrences, a one-slot writer pool and 32 unchanged canonical preimages. Supervised host startup, duplicate prevention, component recovery and WSL restart were observed. Windows cold boot before sign-in remains deferred. The portable public replay uses SQLite, a synthetic worker and a manual DAG.</p>
+<div class="card"><h3>Production Airflow · current read-only evidence</h3><p>A read-only PostgreSQL transaction counted 18 current DAGs, four unpaused DAGs and one slot in the production shared writer pool. The current metadata store had zero run rows. Earlier supervised execution is documented in the retained acceptance summaries. The production UI requires authenticated access to its inventory, graphs and pool, so the screenshots below show only the separately verified synthetic replay.</p></div>
+<details><summary>What a scheduled run must prove</summary><p>The finite timetable grants a bounded original occurrence. The admission check rejects manually triggered or cleared instances for standing scheduled authority and caps lateness independently from source cutoffs. The scoring readiness probe compares scheduled team-games with source coverage. Consensus stops before kickoff; injury follow-up binds the exact intake for the phase. Final regular-season Week 18 has a separately reviewed route with an explicit cutoff and complete final slate.</p><p>WSL hands the Windows worker a scoped action and input digests. The worker validates the period, file owner, expected state and source hashes, then returns a small receipt. A dependent task compares the receipt with the published artifacts. Airflow’s database keeps task and run state without embedding the football data.</p></details>
+<div class="figures">
+<figure><a href="assets/airflow-graph.png"><img src="assets/airflow-graph.png" width="1400" height="760" loading="lazy" alt="Enlarge the Airflow graph of the manual synthetic DAG, showing capture, independent injury intake, scoring and consensus branches, publish and verify"></a><figcaption>Actual Airflow 3.4 UI from the isolated synthetic fixture. Task graph and prior synthetic run.</figcaption></figure>
+<figure><img src="assets/airflow-tasks.png" width="1400" height="760" loading="lazy" alt="Airflow task instances from the synthetic fixture run showing successful task states"><figcaption>Recorded task states from the existing isolated run. Production records and host fields are excluded.</figcaption></figure>
+<figure><img src="assets/airflow-dags.png" width="1400" height="760" loading="lazy" alt="Airflow DAG inventory with one synthetic DAG and one successful run"><figcaption>The fixture inventory contains one manual DAG. Private production inventory is represented by the architecture and acceptance table.</figcaption></figure>
+<figure><img src="assets/airflow-pool.png" width="1400" height="760" loading="lazy" alt="Airflow pool page showing the synthetic publisher pool and one slot"><figcaption>The manual fixture defines its own one-slot publisher pool. The private deployment uses a separate shared writer pool.</figcaption></figure>
+</div>
+<p><a href="source-map.html#orchestration">Inspect the fixture DAG, timetable, readiness gate and terminal-season contract</a></p>
+</section>
+
+<section class="block" id="reliability"><span class="kicker">Data quality and recovery</span><h2>Detect failure before it reaches a reader</h2>
+<div class="diagram" aria-label="Publication and rollback">
+<div class="lane"><div class="node"><b>Stage immutable generation</b>Validate period, dependency, records and hashes</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>Lock and compare expected state</b>Abort conflicting writes or moved input</div><span class="arrow" aria-hidden="true">→</span><div class="node reader"><b>Commit, journal and read back</b>Versioned files, pointer and verified receipt</div></div>
+<div class="lane"><div class="node"><b>Retry or recovery</b>Authenticate surviving state and original intent</div><span class="arrow" aria-hidden="true">→</span><div class="node"><b>Resume or retain</b>Complete missing downstream work, restore an interrupted pointer, or hold a conflict</div></div></div>
+<p>The scheduler pool limits cooperating Airflow writers. Locks protect concurrent filesystem entry points. A repeated request can reuse an exact committed receipt. Hash verification detects tampered bytes and dependency drift. A known scoring-only commit can resume usage and defense under matching intent. Restoration of orchestration metadata and rollback of football publication are separate operations.</p>
+</section>
+
+<section class="block" id="cases"><span class="kicker">Engineering case studies</span><h2>What failed and what changed</h2>
+<details><summary>Identity collision and stale rosters</summary><p>Same names and inconsistent IDs could attach a new season or team assignment to the wrong history. Registry conflict and roster tests surfaced the issue. Name matching alone was too weak; creating a fresh UUID on every move erased history. Verified provider evidence, time-qualified roster precedence and quarantine preserved identities. An authenticated 878-entry master followed the rollout. Ambiguous cases still stop for review.</p></details>
+<details><summary>Expired signed URLs and missing feeds</summary><p>Reuse of a temporary signed asset URL can fail even while the release exists. Response and coverage checks exposed expired downloads and partial inputs. Retrying the canonical release route obtains a fresh redirect; bounded retries and byte receipts avoid quietly accepting truncation. Saved verification and fixture errors exercise missing and tampered inputs. Production refresh still depends on eligible provider availability.</p></details>
+<details><summary>Defensive scoring and passing laterals</summary><p>On an interception followed by a fumble, each defense can earn a different event credit. Drive and event-order reconciliation distinguish a genuine opponent recovery from a new credit inferred from a lateral. Official passing, receiving and rushing yardage stay in separate lanes when a lateral transfers possession within a play. PBP identifies the original credited target or carry. The statistics pilot retained six lateral plays and validated credited opportunities. Ambiguous credits produce a hold.</p></details>
+<details><summary>Premature injury return and directional edges</summary><p>Isolated rehearsal found that a previous absence and new projection could promote a still-questionable starter too early. A returning-player edge also needed distinct rendering from a positive beneficiary. The corrected path requires current official clearance and eligible earlier absence, excludes an intervening played game, and preserves contraction as a possible negative effect. Private replay covered with/without contraction, independent Rankings retention, AFC West outputs and the renderer. Recurring live phase acceptance is separate.</p></details>
+<details><summary>Interrupted publication, migration and service recovery</summary><p>A scoring generation can survive when statistics or a pointer update fails. Rerunning blindly would risk overlap or overwritten history. Readback binds the surviving score to the original intent; statistics can recover independently while the dashboard journal restores an interrupted pointer. The production host migrated metadata separately from the football files and kept hash-verified metadata rollback copies. Supervised recovery, WSL restart and fixture interruption were exercised.</p></details>
+<details><summary>Unsupported AI prose</summary><p>Longer model-written claims could appear fluent while confusing the measure or proving more than the sample allowed. Structured choices constrained V7, and Python rules verify matched windows and numerical support. In later pilots, rejected claims fell back to admitted factual context. Continued model use requires an evidence-qualified improvement over the deterministic baseline.</p></details>
+</section>
+
+<section class="block" id="product"><span class="kicker">Product delivery</span><h2>Two views, one independently versioned dashboard</h2>
+<p>Rankings joins the saved competition order, projections and tiers with completed scoring, usage, same-window comparisons and defensive matchup context. Injuries renders the qualified phase, cases, opportunity shifts and evidence. The publisher composes both snapshots using their hashes so updating one does not substitute or overwrite the other.</p>
+<div class="buttons"><a class="button" href="../index.html">Open Rankings and Injuries</a><a class="button ghost" href="../charts/index.html">Performance charts</a><a class="button ghost" href="../afc-west.html">AFC West gallery</a></div>
+<div class="figures"><figure><img src="assets/product-rankings.png" width="1760" height="1210" loading="lazy" alt="Synthetic DEN Fantasy Rankings with tiers, player details and analysis"><figcaption>Synthetic Rankings with projections, tiers and measured evidence.</figcaption></figure><figure><img src="assets/product-injuries.png" width="1760" height="1210" loading="lazy" alt="Synthetic DEN Fantasy injury return case and opportunity contraction"><figcaption>Synthetic Saturday Injuries with supporting references.</figcaption></figure></div>
+</section>
+
+<section class="block" id="status"><span class="kicker">Verification and project status</span><h2>What the evidence establishes</h2>
+<div class="table-scroll" tabindex="0" aria-label="Acceptance status"><table><thead><tr><th>Scope</th><th>Observed status</th></tr></thead><tbody>
+<tr><td>2001, 2006, 2007</td><td>Supervised production publication and readback. The documented week yielded 430 scoring rows, 375 player-game usage rows and 112 defense-position rows. Armed with recurring acceptance pending at the December 7 checkpoint.</td></tr>
+<tr><td>2002, 2003, 3001</td><td>Profile master, consensus and Rankings publication paths installed and armed by the December 7 checkpoint. Existing factual Rankings workflow owns normal dispatch. First enabled events remained pending.</td></tr>
+<tr><td>2004, 2005, 3002, 3003, 3004</td><td>Integrated paths with supervised or isolated evidence by product. The 2005/3003/3004 return-path correction passed isolated tests and was installed. These five were paused in the active metadata observation. Live same-phase and forward qualifications remain separate.</td></tr>
+<tr><td>Deterministic Analyst</td><td>Private archived-period Airflow acceptance. Staged for fresh-period rehearsal and adoption. Historical V7 and local model work are separate experiments.</td></tr>
+<tr><td>Published and local demonstration</td><td>Fictional build, 160 tests at the published portfolio release and a seven-task isolated Airflow replay. The engineering walkthrough uses the same synthetic product and added reference contracts.</td></tr>
+</tbody></table></div>
+<p>The Airflow UI images show the saved successful fixture run from isolated metadata. Production outcomes and future scheduling are recorded as of the evidence checkpoint. Provider captures, private reports and active config remain outside the showcase.</p>
+<div class="buttons"><a class="button ghost" href="source-map.html">Inspect implementation references</a><a class="button ghost" href="../index.html">Return to the product</a></div>
+</section>
+<footer class="tail">DEN Fantasy · Engineering walkthrough · Fictional examples and separately labeled private verification evidence.</footer>
+</main></div>
+</body></html>

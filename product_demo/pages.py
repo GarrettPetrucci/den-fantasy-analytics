@@ -8,6 +8,8 @@ import re
 from urllib.parse import urlsplit
 
 REPOSITORY = "https://github.com/GarrettPetrucci/den-fantasy-analytics"
+MINI_HQ = "https://github.com/GarrettPetrucci/mini-hq-python-orchestrator"
+PROJECT = Path(__file__).resolve().parent.parent
 POSITIONS = ("qb", "rb", "wr", "te", "flex")
 ASSETS = (
     "afc-west.html", "afc-west-wednesday.png", "afc-west-saturday.png",
@@ -16,7 +18,15 @@ ASSETS = (
     "data/consensus/source_comparison.csv",
 )
 SUMMARY = "data/fixture-run.json"
-PUBLIC_PATHS = {*ASSETS, "index.html", SUMMARY}
+ENGINEERING = (
+    "engineering/index.html", "engineering/source-map.html", "engineering/style.css",
+    *(f"engineering/assets/airflow-{view}.png" for view in ("dags", "graph", "tasks", "pool")),
+)
+SCREENSHOTS = ("product-rankings.png", "product-injuries.png")
+PUBLIC_PATHS = {
+    *ASSETS, *ENGINEERING, "index.html", SUMMARY,
+    *(f"engineering/assets/{name}" for name in SCREENSHOTS),
+}
 PRIVATE_PATTERN = re.compile(
     r"(?i)(?:[a-z]:[/\\](?:users|documents)|/home/runner/|/mnt/[a-z]/|"
     r"\.codex_work|gh[pousr]_[a-z0-9]{30,}|github_pat_[a-z0-9_]{30,}|"
@@ -48,7 +58,8 @@ def dashboard(source):
     )
     content = replace_once(
         content, '["Publication verification", "data/fixture-run.json"],',
-        f'["Synthetic build summary", "{SUMMARY}"],\n    ["GitHub repository", "{REPOSITORY}"],',
+        f'["Synthetic build summary", "{SUMMARY}"],\n    ["Explore the engineering", "engineering/index.html"],'
+        f'\n    ["GitHub repository", "{REPOSITORY}"],',
     )
     return replace_once(
         content, "</head>",
@@ -72,7 +83,7 @@ def validate_assets(assets):
             refs = References()
             refs.feed(content)
             for ref in refs.links:
-                if ref.startswith(("#", "data:")) or ref == REPOSITORY:
+                if ref.startswith(("#", "data:", f"{REPOSITORY}/blob/")) or ref in {REPOSITORY, MINI_HQ}:
                     continue
                 parts = urlsplit(ref)
                 if parts.scheme or parts.netloc or parts.path.startswith("/"):
@@ -92,6 +103,11 @@ def package(source, destination):
             raise ValueError(f"Invalid synthetic count: {key}")
         public_summary[key] = summary[key]
     assets = {path: (source / path).read_bytes() for path in ASSETS}
+    assets.update({path: (PROJECT / path).read_bytes() for path in ENGINEERING})
+    assets.update({
+        f"engineering/assets/{name}": (PROJECT / "docs" / "screenshots" / name).read_bytes()
+        for name in SCREENSHOTS
+    })
     assets["index.html"] = dashboard(source)
     assets[SUMMARY] = (json.dumps(public_summary, indent=2) + "\n").encode("utf-8")
     for path, old in (("afc-west.html", "den_fantasy.html"), ("charts/index.html", "../den_fantasy.html")):

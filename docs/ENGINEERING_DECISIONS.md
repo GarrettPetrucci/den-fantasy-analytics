@@ -28,6 +28,6 @@ The production control plane moved to PostgreSQL 16 from the Airflow SQLite deve
 | 11 operation contracts | Private data producers and presentation jobs across weekly scoring, identities, consensus, injuries, usage, defense and dashboards |
 | 430 scoring rows, 375 player-game usage rows, 112 weekly defense-position rows | One verified supervised week, with 128 season-to-date defense-position groups in the same readback |
 | 878 player-master entries | One authenticated profile generation after the roster precedence rollout |
-| 145 automated tests | Public snapshot on synthetic data and isolated fixtures |
+| 160 automated tests | Published portfolio release on synthetic data and isolated fixtures |
 
 These are observed run and artifact counts. They describe separate verification scopes.

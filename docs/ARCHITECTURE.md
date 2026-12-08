@@ -92,16 +92,16 @@ Windows Task Scheduler starts and watches the WSL supervisor. The supervisor coo
 
 ## Runnable portfolio boundary
 
-The [public demo](../README.md#run-the-offline-release) scores synthetic receiving lines, compares matched appearances with synthetic projections, calculates target shares, renders interactive charts, and publishes versioned local output. Tests also exercise archive and registry contracts and defensive aggregation. The full provider collectors, DAGs, service setup, live databases, dashboards and operational records are privately maintained.
+The [public demo](../README.md#run-the-offline-release) runs the unified Rankings and Injuries dashboard on synthetic provider inputs. It exercises original parsers and calculations, verifies dated evidence and individual snapshot hashes, and produces interactive charts and an AFC West gallery. Selected original collectors and the manual Airflow fixture DAG are inspectable. The private installation, active calendars and authorizations, full production intake and live data remain separately maintained.
 
 ```mermaid
 flowchart LR
     A["Fictional box scores"] --> B["Exact-decimal PPR ledger"]
     C["Fictional projections"] --> D["Matched player weeks"]
     B --> D
-    D --> CH["WR and TE charts"]
+    D --> CH["QB, RB, WR, TE and FLEX charts"]
     E["Fictional plays"] --> R["Weekly report and target shares"]
     B --> R
-    CH --> P["Versioned local package and SHA-256 manifest"]
+    CH --> P["Unified dashboard and local visual outputs"]
     R --> P
 ```

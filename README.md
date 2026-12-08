@@ -1,10 +1,20 @@
 # Den Fantasy Analytics
 
-**[Live Interactive Demo](https://garrettpetrucci.github.io/den-fantasy-analytics/)** · Portfolio Demonstration — Synthetic Data
+**[Explore the product](https://garrettpetrucci.github.io/den-fantasy-analytics/)** · **[Explore the engineering](https://garrettpetrucci.github.io/den-fantasy-analytics/engineering/)**
 
 Den Fantasy helps fantasy football managers decide who to start, who might inherit an injured player's workload, and how a returning starter could change the depth chart. The unified dashboard brings together weekly Rankings, Wednesday and Saturday injury reports, player usage, and defensive matchups.
 
 This portfolio release runs the original unified dashboard shell and selected Python pipelines on **fictional data**. It includes an offline build and a manual Airflow fixture DAG. The private deployment runs the full provider acquisition, publication, and scheduled operations.
+
+The engineering walkthrough follows all 11 operations from provider capture, player identity and scoring through consensus, Injury Intelligence and independently versioned publication. It includes actual Airflow screenshots from a saved synthetic run, explains PostgreSQL metadata and WSL worker dispatch, and shows where historical AI and staged Analyst work fit. To preview it locally after the offline build, run `python -m product_demo.pages` and open `build/pages/engineering/index.html`.
+
+## Engineering in one view
+
+![DEN Fantasy architecture showing the source, transformation, and publication dependencies across all 11 operations](docs/screenshots/engineering-architecture.png)
+
+![Apache Airflow task graph for the successful seven-task synthetic fixture replay](engineering/assets/airflow-graph.png)
+
+The Airflow image shows the saved synthetic replay. [Production orchestration, PostgreSQL, and acceptance](docs/ARCHITECTURE.md#execution-and-recovery) are documented separately.
 
 ## Product walkthrough
 
